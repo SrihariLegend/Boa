@@ -45,7 +45,7 @@ pub fn eval_dataset(path: &str, params_path: Option<&String>) {
     // Read all lines into memory so we can parallelize
     let lines: Vec<String> = reader.lines().filter_map(|l| l.ok()).collect();
 
-    let k = 1.0 / 400.0;
+    let k = 2.0 / 400.0;  // K=2.0: sigmoid(200cp) ≈ 0.73 = empirical win rate of +2 pawns
 
     let (total_error, count) = lines.par_iter()
         .map_init(
