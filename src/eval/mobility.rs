@@ -1,22 +1,26 @@
 use super::*;
 // ============================================================
-// Section 4: Mobility and activity
+// Mobility and piece activity evaluation
+// Uses non-linear lookup tables from EvalParams.
 // ============================================================
-/// Rook file bonus: open file, semi-open file, or nothing.
+
+/// Rook file bonus.
 pub(in crate::eval) fn rook_file_bonus(file_bb: Bb, our_pawns: Bb, their_pawns: Bb) -> (i32, i32) {
+    let p = crate::eval::params::get_params();
     if our_pawns & file_bb != 0 {
         return (0, 0);
     }
     if their_pawns & file_bb == 0 {
-        (ROOK_OPEN_FILE_BONUS.0, ROOK_OPEN_FILE_BONUS.1)
+        (p.ROOK_OPEN_FILE_BONUS_MG, p.ROOK_OPEN_FILE_BONUS_EG)
     } else {
-        (ROOK_SEMI_OPEN_FILE_BONUS.0, ROOK_SEMI_OPEN_FILE_BONUS.1)
+        (p.ROOK_SEMI_OPEN_FILE_BONUS_MG, p.ROOK_SEMI_OPEN_FILE_BONUS_EG)
     }
 }
 
 pub(in crate::eval) fn mobility_and_activity(board: &Board, ctx: &EvalContext) -> (i32, i32) {
     let mut mg = 0i32;
     let mut eg = 0i32;
+    let p = crate::eval::params::get_params();
 
     for &color in &[Color::White, Color::Black] {
         let sign = if color == Color::White { 1 } else { -1 };
@@ -37,26 +41,39 @@ pub(in crate::eval) fn mobility_and_activity(board: &Board, ctx: &EvalContext) -
             let atk = ctx.atk.knight[sq as usize];
             let mob = (atk & !our_occ & !their_pawn_attacks).count_ones() as usize;
             let mob = mob.min(8);
-            mg += sign * KNIGHT_MOBILITY[mob].0;
-            eg += sign * KNIGHT_MOBILITY[mob].1;
-            mg += sign * outpost_bonus(sq, color, their_pawn_attacks, board);
+            mg += sign * p.KNIGHT_MOBILITY_MG[mob];
+            eg += sign * p.KNIGHT_MOBILITY_EG[mob];
+            mg += sign * outpost_bonus(sq, color, their_pawn_attacks, board, true);
         }
 
         // Bishops
         let mut bishops = board.pieces[ci][PieceType::Bishop as usize];
+        let our_pawns = board.pieces[ci][PieceType::Pawn as usize];
         while bishops != 0 {
             let sq = bb_pop_lsb(&mut bishops);
             let atk = ctx.atk.bishop_attacks(sq, occ);
             let mob = (atk & !our_occ & !their_pawn_attacks).count_ones() as usize;
             let mob = mob.min(13);
-            mg += sign * BISHOP_MOBILITY[mob].0;
-            eg += sign * BISHOP_MOBILITY[mob].1;
+            mg += sign * p.BISHOP_MOBILITY_MG[mob];
+            eg += sign * p.BISHOP_MOBILITY_EG[mob];
+            mg += sign * outpost_bonus(sq, color, their_pawn_attacks, board, false);
+
+            // Bad bishop penalty
+            let is_light_squared = (bb(sq) & BB_LIGHT_SQUARES) != 0;
+            let same_color_pawns = if is_light_squared {
+                our_pawns & BB_LIGHT_SQUARES
+            } else {
+                our_pawns & BB_DARK_SQUARES
+            };
+            let bad_pawn_count = same_color_pawns.count_ones() as i32;
+            mg += sign * bad_pawn_count * p.BISHOP_PAWNS_SAME_COLOR_MG;
+            eg += sign * bad_pawn_count * p.BISHOP_PAWNS_SAME_COLOR_EG;
         }
 
         // Bishop pair
         if board.pieces[ci][PieceType::Bishop as usize].count_ones() >= 2 {
-            mg += sign * BISHOP_PAIR_BONUS.0;
-            eg += sign * BISHOP_PAIR_BONUS.1;
+            mg += sign * p.BISHOP_PAIR_BONUS_MG;
+            eg += sign * p.BISHOP_PAIR_BONUS_EG;
         }
 
         // Rooks
@@ -66,24 +83,47 @@ pub(in crate::eval) fn mobility_and_activity(board: &Board, ctx: &EvalContext) -
             let atk = ctx.atk.rook_attacks(sq, occ);
             let mob = (atk & !our_occ & !their_pawn_attacks).count_ones() as usize;
             let mob = mob.min(14);
-            mg += sign * ROOK_MOBILITY[mob].0;
-            eg += sign * ROOK_MOBILITY[mob].1;
+            mg += sign * p.ROOK_MOBILITY_MG[mob];
+            eg += sign * p.ROOK_MOBILITY_EG[mob];
 
             let file_bb = BB_FILES[sq_file(sq) as usize];
-            let our_pawns = board.pieces[ci][PieceType::Pawn as usize];
-            let their_pawns = board.pieces[color.flip() as usize][PieceType::Pawn as usize];
-            let (rk_mg, rk_eg) = rook_file_bonus(file_bb, our_pawns, their_pawns);
+            let our_pawns_f = board.pieces[ci][PieceType::Pawn as usize];
+            let their_pawns_f = board.pieces[color.flip() as usize][PieceType::Pawn as usize];
+            let (rk_mg, rk_eg) = rook_file_bonus(file_bb, our_pawns_f, their_pawns_f);
             mg += sign * rk_mg;
             eg += sign * rk_eg;
 
-            let seventh_rank = if color == Color::White {
-                BB_RANK_7
-            } else {
-                BB_RANK_2
-            };
+            let seventh_rank = if color == Color::White { BB_RANK_7 } else { BB_RANK_2 };
             if bb(sq) & seventh_rank != 0 {
-                mg += sign * ROOK_ON_SEVENTH_BONUS.0;
-                eg += sign * ROOK_ON_SEVENTH_BONUS.1;
+                mg += sign * p.ROOK_ON_SEVENTH_BONUS_MG;
+                eg += sign * p.ROOK_ON_SEVENTH_BONUS_EG;
+            }
+
+            // Trapped rook penalty
+            if mob <= 4 {
+                let rank = sq_rank(sq);
+                let file = sq_file(sq);
+                let base_rank = if color == Color::White { 0 } else { 7 };
+                if rank == base_rank || rank == base_rank + 1 {
+                    let king_sq = board.king_sq[ci];
+                    if king_sq != NO_SQUARE {
+                        let k_file = sq_file(king_sq);
+                        if (file < k_file && k_file < 4) || (file > k_file && k_file > 3) {
+                            mg += sign * p.TRAPPED_ROOK_PENALTY_MG;
+                            eg += sign * p.TRAPPED_ROOK_PENALTY_EG;
+                        }
+                    }
+                }
+            }
+
+            // Rook X-ray Queen
+            let enemy_queens = board.pieces[color.flip() as usize][PieceType::Queen as usize];
+            if enemy_queens != 0 {
+                let pseudo_atk = ctx.atk.rook_attacks(sq, 0);
+                if (pseudo_atk & enemy_queens) != 0 {
+                    mg += sign * p.ROOK_XRAY_QUEEN_BONUS_MG;
+                    eg += sign * p.ROOK_XRAY_QUEEN_BONUS_EG;
+                }
             }
         }
 
@@ -94,8 +134,8 @@ pub(in crate::eval) fn mobility_and_activity(board: &Board, ctx: &EvalContext) -
             let atk = ctx.atk.queen_attacks(sq, occ);
             let mob = (atk & !our_occ & !their_pawn_attacks).count_ones() as usize;
             let mob = mob.min(27);
-            mg += sign * QUEEN_MOBILITY[mob].0;
-            eg += sign * QUEEN_MOBILITY[mob].1;
+            mg += sign * p.QUEEN_MOBILITY_MG[mob];
+            eg += sign * p.QUEEN_MOBILITY_EG[mob];
         }
     }
 
@@ -103,21 +143,29 @@ pub(in crate::eval) fn mobility_and_activity(board: &Board, ctx: &EvalContext) -
 }
 
 pub(in crate::eval) fn outpost_bonus(
-    sq: Square,
-    color: Color,
-    their_pawn_attacks: Bb,
-    board: &Board,
+    sq: Square, color: Color, their_pawn_attacks: Bb, board: &Board, is_knight: bool,
 ) -> i32 {
+    let p = crate::eval::params::get_params();
     if bb(sq) & their_pawn_attacks != 0 {
         return 0;
     }
     let r = sq_rank(sq);
-    let in_outpost_zone = if color == Color::White {
-        (3..=5).contains(&r)
-    } else {
-        (2..=4).contains(&r)
-    };
+    let in_outpost_zone = if color == Color::White { (3..=5).contains(&r) } else { (2..=4).contains(&r) };
     if !in_outpost_zone {
+        return 0;
+    }
+    let file = sq_file(sq);
+    let adj_files = (if file > 0 { BB_FILES[(file - 1) as usize] } else { 0 })
+        | (if file < 7 { BB_FILES[(file + 1) as usize] } else { 0 });
+    let their_pawns = board.pieces[color.flip() as usize][PieceType::Pawn as usize];
+    let is_true_outpost = if color == Color::White {
+        let mask = ranks_behind_inclusive(Color::Black, r, adj_files);
+        their_pawns & mask == 0
+    } else {
+        let mask = ranks_behind_inclusive(Color::White, r, adj_files);
+        their_pawns & mask == 0
+    };
+    if !is_true_outpost {
         return 0;
     }
     let our_pawn_attacks = if color == Color::White {
@@ -126,26 +174,20 @@ pub(in crate::eval) fn outpost_bonus(
         pawn_attacks_black(board.pieces[color as usize][PieceType::Pawn as usize])
     };
     if our_pawn_attacks & bb(sq) != 0 {
-        OUTPOST_SUPPORTED
+        if is_knight { p.OUTPOST_SUPPORTED } else { p.BISHOP_OUTPOST_SUPPORTED }
     } else {
-        OUTPOST_UNSUPPORTED
+        if is_knight { p.OUTPOST_UNSUPPORTED } else { p.BISHOP_OUTPOST_UNSUPPORTED }
     }
 }
 
-// ============================================================
-// Section 5: Mobility diagnostics
-// ============================================================
-
-/// Total pseudo-legal mobility for one side (pawns incl. pushes/captures, pieces, king).
 pub(crate) fn side_mobility(board: &Board, ctx: &EvalContext, color: Color) -> u32 {
     let ci = color as usize;
     let oi = color.flip() as usize;
     let occ = board.occ_all;
     let our_occ = board.occ[ci];
-
     let mut mobility = 0u32;
 
-    // Pawns: pushes + captures of opponent pieces
+    // Pawns
     let pawns = board.pieces[ci][PieceType::Pawn as usize];
     if color == Color::White {
         mobility += ((pawns << 8) & !occ).count_ones();
@@ -165,33 +207,28 @@ pub(crate) fn side_mobility(board: &Board, ctx: &EvalContext, color: Color) -> u
         let sq = bb_pop_lsb(&mut knights);
         mobility += (ctx.atk.knight[sq as usize] & !our_occ).count_ones();
     }
-
     // Bishops
     let mut bishops = board.pieces[ci][PieceType::Bishop as usize];
     while bishops != 0 {
         let sq = bb_pop_lsb(&mut bishops);
         mobility += (ctx.atk.bishop_attacks(sq, occ) & !our_occ).count_ones();
     }
-
     // Rooks
     let mut rooks = board.pieces[ci][PieceType::Rook as usize];
     while rooks != 0 {
         let sq = bb_pop_lsb(&mut rooks);
         mobility += (ctx.atk.rook_attacks(sq, occ) & !our_occ).count_ones();
     }
-
     // Queens
     let mut queens = board.pieces[ci][PieceType::Queen as usize];
     while queens != 0 {
         let sq = bb_pop_lsb(&mut queens);
         mobility += (ctx.atk.queen_attacks(sq, occ) & !our_occ).count_ones();
     }
-
     // King
     let king_sq = board.king_sq[ci];
     if king_sq != NO_SQUARE {
         mobility += (ctx.atk.king[king_sq as usize] & !our_occ).count_ones();
     }
-
     mobility
 }

@@ -4,18 +4,18 @@ impl EngineOptions {
         let key = normalize_option_name(name);
         match key.as_str() {
             "threads" | "searchthreads" => set_threads(&mut self.search.threads, value),
-            "searchlazysmp" => set_bool(&mut self.search.lazy_smp, value),
-            "evalmaterialscale" => set_scale(&mut self.eval.material_scale, value),
-            "evalpstscale" => set_scale(&mut self.eval.pst_scale, value),
-            "evalmobilityscale" => set_scale(&mut self.eval.mobility_scale, value),
-            "evalpawnstructurescale" => set_scale(&mut self.eval.pawn_structure_scale, value),
-            "evalkingsafetyscale" => set_scale(&mut self.eval.king_safety_scale, value),
-            "searchsee" => set_bool(&mut self.search.see, value),
-            "searchseeqsearchpruning" => set_bool(&mut self.search.see_qsearch_pruning, value),
-
-            "searchforwardfutilitypruning" => {
-                set_bool(&mut self.search.forward_futility_pruning, value)
-            }
+            "lazysmp" => set_bool(&mut self.search.lazy_smp, value),
+            "materialscale" => set_scale(&mut self.eval.material_scale, value),
+            "pstscale" => set_scale(&mut self.eval.pst_scale, value),
+            "mobilityscale" => set_scale(&mut self.eval.mobility_scale, value),
+            "pawnstructurescale" => set_scale(&mut self.eval.pawn_structure_scale, value),
+            "kingsafetyscale" => set_scale(&mut self.eval.king_safety_scale, value),
+            "spacescale" => set_scale(&mut self.eval.space_scale, value),
+            "threatsscale" => set_scale(&mut self.eval.threats_scale, value),
+            "evalscale" => set_scale(&mut self.eval.global_scale, value),
+            "see" => set_bool(&mut self.search.see, value),
+            "seepruning" => set_bool(&mut self.search.see_qsearch_pruning, value),
+            "futilitypruning" => set_bool(&mut self.search.forward_futility_pruning, value),
             "syzygypath" => {
                 self.syzygy.path = value.to_string();
                 true
@@ -39,7 +39,7 @@ pub(super) fn set_scale(target: &mut i32, value: &str) -> bool {
     let Ok(scale) = value.parse::<i32>() else {
         return false;
     };
-    *target = scale.clamp(0, 300);
+    *target = scale.clamp(0, 500);
     true
 }
 

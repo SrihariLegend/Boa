@@ -7,6 +7,12 @@ pub struct Zobrist {
     pub ep_file: [u64; 8],
 }
 
+impl Default for Zobrist {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Zobrist {
     pub fn new() -> Self {
         // Use a simple LCG to generate deterministic pseudo-random numbers

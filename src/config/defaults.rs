@@ -8,6 +8,9 @@ impl Default for EvalOptions {
             mobility_scale: 100,
             pawn_structure_scale: 100,
             king_safety_scale: 100,
+            space_scale: 100,
+            threats_scale: 100,
+            global_scale: 100,
         }
     }
 }

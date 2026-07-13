@@ -128,17 +128,34 @@ pub fn run() {
                 run_perft(&mut board, &atk, &z, d);
             }
             Some("eval") => {
-                use crate::eval::{evaluate, EvalContext, PawnEvalCache};
+                use crate::eval::{evaluate, evaluate_breakdown, EvalContext, PawnEvalCache};
                 let pawn_cache = std::cell::RefCell::new(PawnEvalCache::new());
-                let score = evaluate(
-                    &board,
-                    &EvalContext {
-                        atk: &atk,
-                        options: &options,
-                        pawn_cache: &pawn_cache,
-                    },
-                );
+                let ctx = EvalContext {
+                    atk: &atk,
+                    options: &options,
+                    pawn_cache: &pawn_cache,
+                };
+                let score = evaluate(&board, &ctx);
                 println!("eval: {} cp (side to move)", score);
+            }
+            Some("evalbd") => {
+                use crate::eval::{evaluate_breakdown, EvalContext, PawnEvalCache};
+                let pawn_cache = std::cell::RefCell::new(PawnEvalCache::new());
+                let ctx = EvalContext {
+                    atk: &atk,
+                    options: &options,
+                    pawn_cache: &pawn_cache,
+                };
+                let bd = evaluate_breakdown(&board, &ctx);
+                println!("phase: {}", bd.phase);
+                println!("material:   mg={:6}  eg={:6}  cp={:6}", bd.material_mg, bd.material_eg, bd.material_cp);
+                println!("pst:        mg={:6}  eg={:6}  cp={:6}", bd.pst_mg, bd.pst_eg, bd.pst_cp);
+                println!("mobility:   mg={:6}  eg={:6}  cp={:6}", bd.mobility_mg, bd.mobility_eg, bd.mobility_cp);
+                println!("pawns:      mg={:6}  eg={:6}  cp={:6}", bd.pawn_structure_mg, bd.pawn_structure_eg, bd.pawn_structure_cp);
+                println!("king_safety:mg={:6}  eg={:6}  cp={:6}", bd.king_safety_mg, bd.king_safety_eg, bd.king_safety_cp);
+                println!("space:      mg={:6}  eg={:6}  cp={:6}", bd.space_mg, bd.space_eg, bd.space_cp);
+                println!("threats:    mg={:6}  eg={:6}  cp={:6}", bd.threats_mg, bd.threats_eg, bd.threats_cp);
+                println!("white_score: {:6}  stm_score: {:6}", bd.white_score, bd.side_to_move_score);
             }
             Some("restriction_features_header") => {
                 println!("{}", RestrictionFeatures::csv_header());

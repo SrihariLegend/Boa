@@ -1,4 +1,10 @@
 use super::*;
+impl Default for Board {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Board {
     // ---- Construction ----
 

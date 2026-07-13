@@ -33,19 +33,19 @@ pub(in crate::eval) const TEMPO_BONUS: i32 = 10;
 /// Doubled pawn penalty (mg, eg). Per-pawn: each pawn on a doubled file
 /// incurs this penalty. A doubled pair costs 2×, a tripled group costs 3×.
 /// SF: ~-5/-20 (file-dependent). CPW: -10 to -20. [NEEDS TUNING]
-pub(in crate::eval) const DOUBLED_PAWN_PENALTY: (i32, i32) = (-5, -10);
+pub(in crate::eval) const DOUBLED_PAWN_PENALTY: (i32, i32) = (-2, -4);
 
 /// Isolated pawn penalty (mg, eg). No friendly pawns on adjacent files.
 /// SF: ~-10/-20. CPW: -15 to -25. [NEEDS TUNING]
-pub(in crate::eval) const ISOLATED_PAWN_PENALTY: (i32, i32) = (-10, -20);
+pub(in crate::eval) const ISOLATED_PAWN_PENALTY: (i32, i32) = (-7, -14);
 
 /// Backward pawn penalty (mg, eg). Pawn on starting rank with no adjacent support.
 /// Less studied than isolated. SF has complex backward pawn logic. [NEEDS TUNING]
-pub(in crate::eval) const BACKWARD_PAWN_PENALTY: (i32, i32) = (-8, -12);
+pub(in crate::eval) const BACKWARD_PAWN_PENALTY: (i32, i32) = (-4, -8);
 
 /// Pawn chain bonus per protected pawn (mg, eg).
 /// Pawns defending each other. SF: ~3-5. [NEEDS TUNING]
-pub(in crate::eval) const PAWN_CHAIN_BONUS: (i32, i32) = (3, 5);
+pub(in crate::eval) const PAWN_CHAIN_BONUS: (i32, i32) = (0, 0);
 
 /// Passed pawn bonus tables indexed by advancement (distance from promotion).
 /// Values increase exponentially as pawn advances. Shape follows SF/CPW convention. [NEEDS TUNING]
@@ -55,8 +55,8 @@ pub(in crate::eval) const PASSED_PAWN_BONUS_EG: [i32; 8] = [0, 5, 10, 20, 40, 80
 /// Pawn shield: bonus per shielding pawn, with a base penalty for exposed king.
 /// shield_score = count * PER_PAWN - BASE_PENALTY
 /// With 3 shield pawns: 3*10 - 30 = 0 (neutral). 0 pawns: -30. [NEEDS TUNING]
-pub(in crate::eval) const PAWN_SHIELD_PER_PAWN: i32 = 10;
-pub(in crate::eval) const PAWN_SHIELD_BASE_PENALTY: i32 = 30;
+pub(in crate::eval) const PAWN_SHIELD_PER_PAWN: i32 = -3;
+pub(in crate::eval) const PAWN_SHIELD_BASE_PENALTY: i32 = -2;
 
 /// King zone attack unit weights by piece type.
 /// Each piece attacking the king zone contributes this many "attack units".
@@ -97,6 +97,55 @@ pub(in crate::eval) const PASSER_PATH_CLEAR_BONUS: (i32, i32) = (5, 20);
 /// Scale: per rank of proximity (closer = more bonus). Endgame only. [NEEDS TUNING]
 pub(in crate::eval) const PASSER_KING_PROXIMITY_EG: i32 = 5;
 
+/// Space bonus (mg) per safe central square behind our pawns. [NEEDS TUNING]
+pub(in crate::eval) const SPACE_BONUS_PER_SQUARE_MG: i32 = 2;
+
+/// Threat bonus: our pawn attacks enemy piece. (mg, eg) [NEEDS TUNING]
+pub(in crate::eval) const THREAT_PAWN_MG: i32 = 5;
+pub(in crate::eval) const THREAT_PAWN_EG: i32 = 3;
+
+/// Threat bonus: our minor safely attacks enemy major. (mg, eg) [NEEDS TUNING]
+pub(in crate::eval) const THREAT_MINOR_ATTACK_MAJOR_MG: i32 = 15;
+pub(in crate::eval) const THREAT_MINOR_ATTACK_MAJOR_EG: i32 = 10;
+
 /// Passed pawn enemy king distance bonus: bonus when enemy king is far from passer.
 /// Endgame only, per rank of distance. [NEEDS TUNING]
 pub(in crate::eval) const PASSER_ENEMY_KING_DIST_EG: i32 = 5;
+
+/// Pawn storm penalty for enemy pawns close to our king.
+/// Applied per file based on rank distance. [NEEDS TUNING]
+pub(in crate::eval) const PAWN_STORM_MG: i32 = -2;
+pub(in crate::eval) const PAWN_STORM_EG: i32 = -2;
+
+/// Passed pawn blocked penalty: if a piece is directly in front of the passer.
+/// (mg, eg) [NEEDS TUNING]
+pub(in crate::eval) const PASSER_BLOCKED_PENALTY: (i32, i32) = (-15, -25);
+
+/// Supported passed pawn bonus: passed pawn defended by our own pawn.
+/// (mg, eg) [NEEDS TUNING]
+pub(in crate::eval) const PASSER_SUPPORTED_BONUS: (i32, i32) = (15, 25);
+
+/// Pawn phalanx bonus: pawns side-by-side on the same rank.
+/// They control a wide swath of squares in front of them. (mg, eg) [NEEDS TUNING]
+pub(in crate::eval) const PAWN_PHALANX_BONUS: (i32, i32) = (0, 7);
+
+/// Bishop pawns on same color penalty: per friendly pawn on the same color
+/// squares as our bishop. Limits mobility and makes it a "bad" bishop. (mg, eg) [NEEDS TUNING]
+pub(in crate::eval) const BISHOP_PAWNS_SAME_COLOR_PENALTY: (i32, i32) = (-2, -9);
+
+/// Trapped/Buried rook penalty: rook stuck behind an uncastled king. (mg, eg) [NEEDS TUNING]
+pub(in crate::eval) const TRAPPED_ROOK_PENALTY: (i32, i32) = (-40, -10);
+
+/// Rook X-ray Queen bonus: rook on the same file/rank as an enemy queen. (mg, eg) [NEEDS TUNING]
+pub(in crate::eval) const ROOK_XRAY_QUEEN_BONUS: (i32, i32) = (15, 5);
+
+/// Pawn push threat bonus: pawn can push and attack an enemy piece. (mg, eg) [NEEDS TUNING]
+pub(in crate::eval) const THREAT_PAWN_PUSH_MG: i32 = 3;
+pub(in crate::eval) const THREAT_PAWN_PUSH_EG: i32 = 13;
+/// King safety: queenless attack reduction (if enemy has no queen, king safety penalty is reduced by half)
+pub(in crate::eval) const KS_QUEENLESS_REDUCTION_NUM: i32 = 1;
+pub(in crate::eval) const KS_QUEENLESS_REDUCTION_DEN: i32 = 2;
+
+/// Bishop outpost bonus when supported/unsupported by own pawn. [NEEDS TUNING]
+pub(in crate::eval) const BISHOP_OUTPOST_SUPPORTED: i32 = 15;
+pub(in crate::eval) const BISHOP_OUTPOST_UNSUPPORTED: i32 = 5;

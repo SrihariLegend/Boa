@@ -14,6 +14,11 @@ pub struct EvalOptions {
     pub mobility_scale: i32,
     pub pawn_structure_scale: i32,
     pub king_safety_scale: i32,
+    pub space_scale: i32,
+    pub threats_scale: i32,
+    /// Multiplier applied to the final blended score (after all components
+    /// and phase blending).  100 = no change, 200 = double.
+    pub global_scale: i32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

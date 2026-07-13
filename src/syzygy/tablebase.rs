@@ -61,7 +61,7 @@ impl SyzygyTablebase {
                     } else {
                         0
                     },
-                    piece_count: 0, // TODO: compute from board occupancy
+                    piece_count: board.occ_all.count_ones() as i32,
                     dtz_value: 0,
                     wdl_probe_success: true,
                 }

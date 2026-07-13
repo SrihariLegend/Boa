@@ -75,19 +75,14 @@ impl ProbeBus {
             .name("probe-writer".into())
             .spawn(move || {
                 let mut buf = writer;
-                loop {
-                    match rx.recv() {
-                        Ok(data) => {
-                            if data.is_empty() {
-                                // Finish sentinel
-                                let _ = buf.flush();
-                                break;
-                            }
-                            let _ = buf.write_all(&data);
-                            let _ = buf.write_all(b"\n");
-                        }
-                        Err(_) => break,
+                while let Ok(data) = rx.recv() {
+                    if data.is_empty() {
+                        // Finish sentinel
+                        let _ = buf.flush();
+                        break;
                     }
+                    let _ = buf.write_all(&data);
+                    let _ = buf.write_all(b"\n");
                 }
                 let _ = buf.flush();
             })

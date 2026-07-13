@@ -605,7 +605,7 @@ pub(in crate::search) fn alpha_beta(
                 continue;
             }
             // Continuation pruning
-            if ply >= 2 && ply < 128 {
+            if (2..128).contains(&ply) {
                 if let (Some((p1, to1)), Some((p2, to2))) =
                     (ctx.stack[ply - 1].cont_entry, ctx.stack[ply - 2].cont_entry)
                 {
@@ -780,7 +780,7 @@ pub(in crate::search) fn alpha_beta(
                 }
             }
             // Cont2 malus with half magnitude
-            if ply >= 2 && ply < MAX_PLY {
+            if (2..MAX_PLY).contains(&ply) {
                 if let Some((pp2, pto2)) = ctx.stack[ply - 2].cont_entry {
                     let pt = piece_type(moving_piece) as usize;
                     let to_idx = move_to(m) as usize;
@@ -791,7 +791,7 @@ pub(in crate::search) fn alpha_beta(
                 }
             }
             // Cont4 malus with quarter magnitude
-            if ply >= 4 && ply < MAX_PLY {
+            if (4..MAX_PLY).contains(&ply) {
                 if let Some((pp4, pto4)) = ctx.stack[ply - 4].cont_entry {
                     let pt = piece_type(moving_piece) as usize;
                     let to_idx = move_to(m) as usize;
@@ -802,7 +802,7 @@ pub(in crate::search) fn alpha_beta(
                 }
             }
             // Cont6 malus with quarter magnitude
-            if ply >= 6 && ply < MAX_PLY {
+            if (6..MAX_PLY).contains(&ply) {
                 if let Some((pp6, pto6)) = ctx.stack[ply - 6].cont_entry {
                     let pt = piece_type(moving_piece) as usize;
                     let to_idx = move_to(m) as usize;
@@ -876,7 +876,7 @@ pub(in crate::search) fn alpha_beta(
     // Update correction history using the search result vs raw eval.
     if !in_check {
         let raw_eval_for_correction = ctx.stack[ply].static_eval.unwrap_or(static_eval);
-        update_correction(ctx, board, depth, best_score, raw_eval_for_correction, ply);
+        update_correction(ctx, board, depth, best_score, raw_eval_for_correction, ply, bound);
         ctx.stats.corr_update_count += 1;
     }
 

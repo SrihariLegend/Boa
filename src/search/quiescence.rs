@@ -50,13 +50,10 @@ pub(in crate::search) fn quiescence(
 
         if depth_sufficient {
             let adjusted_score = score_from_tt(entry.score, ply);
-            if entry.bound == Bound::Exact {
-                cutoff_score = adjusted_score;
-                do_cutoff = true;
-            } else if entry.bound == Bound::Lower && adjusted_score >= beta {
-                cutoff_score = adjusted_score;
-                do_cutoff = true;
-            } else if entry.bound == Bound::Upper && adjusted_score <= alpha {
+            if entry.bound == Bound::Exact
+                || (entry.bound == Bound::Lower && adjusted_score >= beta)
+                || (entry.bound == Bound::Upper && adjusted_score <= alpha)
+            {
                 cutoff_score = adjusted_score;
                 do_cutoff = true;
             }

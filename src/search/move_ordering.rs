@@ -92,7 +92,7 @@ fn score_single_move(
     }
     // Continuation history 2-ply: 0.7× weight relative to offset 1.
     // Read from stack[ply-2].cont_entry (grandparent's move).
-    if ply >= 2 && ply < 128 {
+    if (2..128).contains(&ply) {
         if let Some((pp2, pto2)) = ctx.stack[ply - 2].cont_entry {
             let mover_pt = piece_type(mover) as usize;
             let to_idx = move_to(m) as usize;
@@ -101,7 +101,7 @@ fn score_single_move(
         }
     }
     // Continuation history offset 4: quarter weight
-    if ply >= 4 && ply < 128 {
+    if (4..128).contains(&ply) {
         if let Some((pp4, pto4)) = ctx.stack[ply - 4].cont_entry {
             let mover_pt = piece_type(mover) as usize;
             let to_idx = move_to(m) as usize;
@@ -109,7 +109,7 @@ fn score_single_move(
         }
     }
     // Continuation history offset 6: quarter weight
-    if ply >= 6 && ply < 128 {
+    if (6..128).contains(&ply) {
         if let Some((pp6, pto6)) = ctx.stack[ply - 6].cont_entry {
             let mover_pt = piece_type(mover) as usize;
             let to_idx = move_to(m) as usize;
@@ -181,7 +181,7 @@ pub(in crate::search) fn history_delta(depth: i32, is_strong_cutoff: bool) -> i3
 /// but failed to cause a beta cutoff. Obsidian-style formula with
 /// slightly larger magnitude than the bonus for asymmetry.
 pub(in crate::search) fn history_malus(depth: i32) -> i32 {
-    -(196 * depth - 25).min(1047).max(-1047)
+    -(196 * depth - 25).clamp(-1047, 1047)
 }
 
 pub(in crate::search) fn add_history_score(
@@ -232,6 +232,7 @@ pub(in crate::search) fn update_cap_history(
 
 /// Handle beta cutoff: update killers, history, counter moves.
 /// `best_score` is the score that beat beta, used to compute is_strong_cutoff.
+#[allow(clippy::too_many_arguments)]
 pub(in crate::search) fn handle_beta_cutoff(
     ctx: &mut SearchContext,
     board: &Board,
@@ -270,7 +271,7 @@ pub(in crate::search) fn handle_beta_cutoff(
         }
     }
     // Update continuation history 2-ply with half bonus
-    if ply >= 2 && ply < 128 {
+    if (2..128).contains(&ply) {
         if let Some((pp2, pto2)) = ctx.stack[ply - 2].cont_entry {
             let pt = piece_type(moving_piece) as usize;
             let to = move_to(m) as usize;
@@ -281,7 +282,7 @@ pub(in crate::search) fn handle_beta_cutoff(
         }
     }
     // Update continuation history 4-ply with quarter bonus
-    if ply >= 4 && ply < 128 {
+    if (4..128).contains(&ply) {
         if let Some((pp4, pto4)) = ctx.stack[ply - 4].cont_entry {
             let pt = piece_type(moving_piece) as usize;
             let to = move_to(m) as usize;
@@ -292,7 +293,7 @@ pub(in crate::search) fn handle_beta_cutoff(
         }
     }
     // Update continuation history 6-ply with quarter bonus
-    if ply >= 6 && ply < 128 {
+    if (6..128).contains(&ply) {
         if let Some((pp6, pto6)) = ctx.stack[ply - 6].cont_entry {
             let pt = piece_type(moving_piece) as usize;
             let to = move_to(m) as usize;

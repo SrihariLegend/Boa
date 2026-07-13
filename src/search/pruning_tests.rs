@@ -156,7 +156,7 @@ pub(in crate::search) fn ffp_prunes_only_beyond_safety_buffer() {
 
 #[test]
 pub(in crate::search) fn rfp_margin_linear_with_depth() {
-    let m1 = RFP_MARGIN_PER_DEPTH * 1;
+    let m1 = RFP_MARGIN_PER_DEPTH;
     let m4 = RFP_MARGIN_PER_DEPTH * 4;
     assert!(m4 > m1, "deeper search should have larger margin");
 }

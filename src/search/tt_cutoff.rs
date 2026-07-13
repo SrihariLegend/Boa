@@ -2,6 +2,7 @@ use super::*;
 use crate::probe;
 use crate::tt::TtEntry;
 
+#[allow(clippy::too_many_arguments)]
 pub(in crate::search) fn try_tt_cutoff(
     ctx: &mut SearchContext,
     hash: u64,

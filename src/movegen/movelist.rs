@@ -9,6 +9,12 @@ pub struct MoveList {
     pub count: usize,
 }
 
+impl Default for MoveList {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl MoveList {
     pub fn new() -> Self {
         MoveList {

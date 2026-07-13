@@ -133,6 +133,18 @@ pub struct EvalEvent {
     pub king_safety_eg: i32,
     #[cfg_attr(feature = "probes", serde(rename = "ks_cp"))]
     pub king_safety_cp: i32,
+    #[cfg_attr(feature = "probes", serde(rename = "sp_mg"))]
+    pub space_mg: i32,
+    #[cfg_attr(feature = "probes", serde(rename = "sp_eg"))]
+    pub space_eg: i32,
+    #[cfg_attr(feature = "probes", serde(rename = "sp_cp"))]
+    pub space_cp: i32,
+    #[cfg_attr(feature = "probes", serde(rename = "th_mg"))]
+    pub threats_mg: i32,
+    #[cfg_attr(feature = "probes", serde(rename = "th_eg"))]
+    pub threats_eg: i32,
+    #[cfg_attr(feature = "probes", serde(rename = "th_cp"))]
+    pub threats_cp: i32,
     #[cfg_attr(feature = "probes", serde(rename = "ws"))]
     pub white_score: i32,
     #[cfg_attr(feature = "probes", serde(rename = "ss"))]

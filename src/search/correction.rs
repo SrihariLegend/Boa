@@ -8,7 +8,7 @@ const CORRHIST_LIMIT: i32 = 1024;
 
 /// Divisor for correction value before applying to eval.
 /// correction_value / CORRHIST_DIVISOR is the actual centipawn adjustment.
-
+///
 /// Gravity constant for correction history updates.
 const CORRHIST_GRAVITY: i32 = 1024;
 
@@ -104,10 +104,6 @@ pub(in crate::search) fn compute_correction(ctx: &SearchContext, board: &Board, 
     corr
 }
 
-/// Apply correction to raw_eval and return the corrected eval.
-/// The raw_eval is the uncorrected static evaluation.
-/// The corrected eval is what feeds into all pruning margins.
-
 // ---- Correction history update ----
 
 /// Update all correction history tables after search returns from a node.
@@ -124,6 +120,7 @@ pub(in crate::search) fn update_correction(
     best_score: Score,
     raw_eval: Score,
     ply: usize,
+    bound: Bound,
 ) {
     // Only update at depth ≥ 4. Shallow-depth search results (d ≤ 3) are
     // dominated by tactical noise and would poison the correction tables.
@@ -131,8 +128,14 @@ pub(in crate::search) fn update_correction(
         return;
     }
 
-    let diff = best_score - raw_eval;
-    if diff.abs() < 5 {
+    let mut diff = best_score - raw_eval;
+    if bound == Bound::Lower {
+        diff = diff.max(0);
+    } else if bound == Bound::Upper {
+        diff = diff.min(0);
+    }
+
+    if diff == 0 || diff.abs() < 5 {
         return; // negligible error, skip update to avoid noise
     }
 

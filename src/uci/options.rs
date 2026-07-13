@@ -1,28 +1,30 @@
 use super::*;
 pub(super) fn print_engine_options() {
     let defaults = EngineOptions::default();
-    for (name, default) in [
-        ("Eval Material Scale", defaults.eval.material_scale),
-        ("Eval PST Scale", defaults.eval.pst_scale),
-        ("Eval Mobility Scale", defaults.eval.mobility_scale),
-        (
-            "Eval Pawn Structure Scale",
-            defaults.eval.pawn_structure_scale,
-        ),
-        ("Eval King Safety Scale", defaults.eval.king_safety_scale),
-    ] {
-        println!(
-            "option name {} type spin default {} min 0 max 300",
-            name, default
-        );
+
+    // --- Eval component scales (percentage: 100 = default, 200 = double) ---
+    let scales: &[(&str, i32)] = &[
+        ("MaterialScale",     defaults.eval.material_scale),
+        ("PSTScale",          defaults.eval.pst_scale),
+        ("MobilityScale",     defaults.eval.mobility_scale),
+        ("PawnStructureScale",defaults.eval.pawn_structure_scale),
+        ("KingSafetyScale",   defaults.eval.king_safety_scale),
+        ("SpaceScale",        defaults.eval.space_scale),
+        ("ThreatsScale",      defaults.eval.threats_scale),
+    ];
+    for (name, default) in scales {
+        println!("option name {name} type spin default {default} min 0 max 500");
     }
-    for name in [
-        "Search Lazy SMP",
-        "Search SEE",
-        "Search SEE QSearch Pruning",
-        "Search SEE Capture Ordering",
-        "Search Forward Futility Pruning",
-    ] {
-        println!("option name {} type check default true", name);
-    }
+
+    // --- Global eval multiplier ---
+    println!(
+        "option name EvalScale type spin default {} min 10 max 500",
+        defaults.eval.global_scale
+    );
+
+    // --- Search toggles ---
+    println!("option name LazySMP type check default {}", defaults.search.lazy_smp);
+    println!("option name SEE type check default {}", defaults.search.see);
+    println!("option name SEEPruning type check default {}", defaults.search.see_qsearch_pruning);
+    println!("option name FutilityPruning type check default {}", defaults.search.forward_futility_pruning);
 }
