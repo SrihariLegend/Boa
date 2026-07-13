@@ -4,8 +4,8 @@
 (June 2026 source).**
 
 **Related documents:**
-- `docs/TOP_HCE_SYNTHESIS.md` — universal patterns across the top 5 engines
-- `docs/HCE_ENGINEERING_AUDIT.md` — Boa's gaps vs. the top 5
+- `docs/TOP_HCE_SYNTHESIS.md` — universal patterns across 5 HCE engines + Stockfish 16
+- `docs/HCE_ENGINEERING_AUDIT.md` — Boa's gaps vs. the top engines
 - `docs/superpowers/specs/2026-06-30-boa-engineering-architecture.md` — Layer 6
 
 ---
@@ -44,17 +44,16 @@ Replace the flat `material_value()` with phase-aware values:
 These are ~10-15% above Stash's values (the most conservative of the top 5),
 ensuring a wide score range.
 
-### 1.2 — Remove material imbalance
+### 1.2 — Keep and rescale material imbalance
 
-Remove `material_imbalance()` entirely.  No knight pair, no rook pair, no
-exchange adjustment, no Q-vs-3-minors, no Q-vs-2R.  The bishop pair bonus
-stays in mobility/activity (where it already is).
+Keep `material_imbalance()` — Stockfish 16's classical eval proves the concept
+with its quadratic polynomial system.  Boa's simpler named-imbalance approach
+(bishop pair, knight pair, rook pair, bishop-vs-knight, exchange, Q-vs-minors)
+captures the key interactions.  Rescale the values to match the new piece value scale.
 
-The function `material_and_pst()` becomes:
+Function signature stays:
 ```rust
-fn material_and_pst(board) -> ((i32, i32), (i32, i32)) {
-    // sum piece values + PST for each piece, no imbalance
-}
+fn material_imbalance(board) -> (i32, i32)  // added to material in material_and_pst()
 ```
 
 ### 1.3 — PSQT file symmetry

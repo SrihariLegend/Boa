@@ -36,7 +36,7 @@ Stash, Weiss, Clockwork, Drofa, Polaris — June 2026 source.
 
 | System | Note |
 |--------|------|
-| **Material imbalance table** | No knight pair, no rook pair, no Q-vs-3-minors, no exchange adjustment. Not one engine. Bishop pair is universally present as a single term, not a table. |
+| **Material imbalance table** | Stockfish 16 has the quadratic polynomial system. The 5 pure-HCE engines (Stash, Weiss, Clockwork, Drofa, Polaris) do not. Bishop pair is universally present as a single term. |
 
 ---
 
@@ -45,13 +45,17 @@ Stash, Weiss, Clockwork, Drofa, Polaris — June 2026 source.
 ### 1. Piece Values and Material
 
 **What Boa has:** P=100, N=320, B=330, R=500, Q=900 (flat, no MG/EG split).
-Plus a new material imbalance function (knight pair, rook pair, bishop-vs-knight,
+Plus a material imbalance function (knight pair, rook pair, bishop-vs-knight,
 exchange, Q-vs-minors, Q-vs-2R).
 
-**What the top 5 do:** 2-5× larger values with MG/EG split. No imbalance tables.
+**What the top 5 do:** 2-5× larger values with MG/EG split. No imbalance tables
+in Stash/Weiss/Clockwork/Drofa/Polaris.  Stockfish 16 has the quadratic
+polynomial imbalance system.
 
-**Verdict: WRONG DIRECTION.** The piece values are too small. The imbalance
-code adds complexity that no strong HCE engine has.
+**Verdict: STRUCTURAL.** The piece values are too small — need 2-5× scaling
+with MG/EG split.  The material imbalance code is directionally correct
+(Stockfish proves the concept) but should be simplified to match the scale
+of Boa's other parameters.
 
 ### 2. Piece-Square Tables
 
@@ -168,7 +172,7 @@ to correct values.
 | 1 | Piece value magnitude | 100-900 | 103-2449 (2-5× larger) | **Critical** |
 | 2 | Mobility table shape | Linear | Non-linear, steep start | **Critical** |
 | 3 | King safety scaling | Linear 7-entry | Quadratic/sigmoid, 12+ entries | **Critical** |
-| 4 | Material imbalance table | Present (NEW) | Nobody has it | **Remove** |
+| 4 | Material imbalance table | Present (simple version) | SF16 has it (quadratic), 5 others don't | **Keep, rescale** |
 | 5 | Threat granularity | 1 multiplier/attacker | 6×5 attacker×victim tables | High |
 | 6 | Tuning optimizer | SPSA (noisy) | Adam (mini-batch) | High |
 | 7 | Training data | Quiet-only Zurichess | Dynamic CCRL/TCEC data | High |

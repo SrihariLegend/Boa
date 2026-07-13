@@ -1,8 +1,8 @@
-# Top 5 HCE Chess Engines — Evaluation Architecture Synthesis
+# Top 5 HCE Chess Engines + Stockfish 16 — Evaluation Architecture Synthesis
 
-Deep-dive analysis of Stash, Weiss, Clockwork, Drofa, and Polaris (Leorik 3.x
-excluded — it switched to pure NNUE).  All five are pure hand-crafted evaluation,
-rated 3000-3350 CCRL.
+Deep-dive analysis of Stash, Weiss, Clockwork, Drofa, Polaris, and Stockfish 16's
+classical HCE (the last version before pure NNUE, SF 16 retains the full
+classical eval as a fallback).
 
 ---
 
@@ -35,13 +35,13 @@ range where positional terms can differentiate.
 
 ### Piece Value Comparison (Midgame)
 
-| Piece   | Boa   | Stash | Weiss | Clockwork | Drofa |
-|---------|-------|-------|-------|-----------|-------|
-| Pawn    | 100   | 103   | 104   | 197       | 82    |
-| Knight  | 320   | 386   | 420   | 820       | 339   |
-| Bishop  | 330   | 402   | 427   | 867       | 366   |
-| Rook    | 500   | 528   | 569   | 1032      | 484   |
-| Queen   | 900   | 1096  | 1485  | 2449      | 980   |
+| Piece   | Boa   | Stash | Weiss | Clockwork | Drofa | Stockfish 16 |
+|---------|-------|-------|-------|-----------|-------|-------------|
+| Pawn    | 100   | 103   | 104   | 197       | 82    | 126         |
+| Knight  | 320   | 386   | 420   | 820       | 339   | 781         |
+| Bishop  | 330   | 402   | 427   | 867       | 366   | 825         |
+| Rook    | 500   | 528   | 569   | 1032      | 484   | 1276        |
+| Queen   | 900   | 1096  | 1485  | 2449      | 980   | 2538        |
 
 Clockwork's values are 2.5× Boa's.  Weiss's queen is 1.65×.  Even Stash
 (the closest to Boa) has values 10-20% larger.
@@ -65,21 +65,46 @@ Clockwork's knight at 8 mobility squares gets 127 MG — 5× Boa's 24 MG.
 
 ---
 
-## 2. Material Imbalance: Nobody Has It
+## 2. Material Imbalance: Stockfish Has It, The Others Don't
 
-**Critical finding:** None of the five engines has an explicit material
-imbalance table.  No knight pair penalty, no rook pair bonus, no exchange
-adjustment table, no Q-vs-3-minors correction.
+**Critical finding:** None of the five pure-HCE engines (Stash, Weiss,
+Clockwork, Drofa, Polaris) has an explicit material imbalance table.  But
+**Stockfish 16's classical eval does** — the famous quadratic polynomial in
+`material.cpp` (by Tord Romstad).  It encodes piece-pair interactions as
+6×6 coefficient matrices for same-color (`QuadraticOurs`) and cross-color
+(`QuadraticTheirs`) combinations.
 
-Material differences are handled entirely through:
-- Phase-aware piece values (MG/EG split)
-- PSQT bonuses that embed piece value
-- Bishop pair bonus (single term, present in all engines)
-- Endgame scaling functions (not imbalance tables)
+The polynomial formula:
+```
+bonus(Us) = Σ pieceCount[Us][pt1] * (Σ QuadraticOurs[pt1][pt2] * pieceCount[Us][pt2]
+                                    + Σ QuadraticTheirs[pt1][pt2] * pieceCount[Them][pt2])
+score = (bonus(White) - bonus(Black)) / 16
+```
 
-**What Boa should do:** Remove the material imbalance code I added.  It's
-complexity without evidence from stronger engines.  The bishop pair bonus
-belongs in the piece-activity section, not in a separate imbalance function.
+Key coefficients from QuadraticOurs (same-color interactions):
+| Pair | Mg | Eg | Meaning |
+|------|----|----|---------|
+| BishopPair×BishopPair | 1419 | 1455 | Bishop pair self-interaction |
+| Rook×Rook | -246 | -244 | Redundancy penalty |
+| Knight×Knight | -49 | -62 | Knight pair penalty |
+| Queen×Rook | -158 | -174 | Queen-Rook redundancy |
+
+Key coefficients from QuadraticTheirs (cross-color):
+| Pair | Mg | Eg | Meaning |
+|------|----|----|---------|
+| OurQueen×TheirRook | 276 | 225 | Queen vs Rook advantage |
+| OurQueen×TheirBishop | 112 | 192 | Queen vs Bishop |
+| OurRook×TheirKnight | 38 | 39 | Exchange adjustment |
+
+The estimated Elo gain from this system is modest (~15 Elo in Stockfish's
+own testing — the coefficients were very noisy to tune).  The 5 engines
+without it still reach 3000-3350 through strong PSQTs and mobility.
+
+**What Boa should do:** The simple named-imbalance approach I added (knight
+pair, rook pair, bishop-vs-knight, Q-vs-3-minors etc.) is a reasonable
+approximation of Stockfish's polynomial.  It captures the key interactions
+without the full quadratic complexity.  Keep it, but scale the values
+appropriately for Boa's piece value range.
 
 ---
 
@@ -152,6 +177,36 @@ Three engines use nonlinear transformations on the raw king safety score:
   attackers).  Step-wise nonlinearity.
 
 **Boa's linear attack-unit-to-penalty lookup is the weakest approach.**
+
+### 3g. Stockfish's King Danger Formula (The Gold Standard)
+
+Stockfish 16's `king_danger()` is the most sophisticated of all engines analyzed:
+
+```c++
+kingDanger = kingAttackersCount * kingAttackersWeight
+           + 183 * popcount(kingRing & weak)
+           + 148 * popcount(unsafeChecks)
+           +  98 * popcount(blockers_for_king)
+           +  69 * kingAttacksCount
+           +   3 * kingFlankAttack² / 8
+           +      mg(mobility[Them] - mobility[Us])
+           - 873 * !queen_present(Them)          // queenless: danger drops 873
+           - 100 * (our_knight_attacks & our_king_attacks)
+           -   6 * mg(score) / 8                 // high eval → less danger
+           -   4 * kingFlankDefense
+           +  37;                                // constant
+
+if (kingDanger > 100)
+    score -= S(kingDanger² / 4096, kingDanger / 16);  // quadratic MG, linear EG
+```
+
+Key innovations over all other engines:
+- **Safe check detection** with per-piece values: Knight safe check = 805, Rook = 1071
+- **King flank defense** and **king flank attack** as separate terms
+- **Enemy queen presence** as a massive binary modifier (-873)
+- **Mobility difference** directly incorporated into danger
+- **Current eval score** as a feedback term (high eval → less danger)
+- **10+ independent terms** in the danger formula (vs. 3-5 in other engines)
 
 ---
 
