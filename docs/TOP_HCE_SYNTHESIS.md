@@ -1,8 +1,7 @@
-# Top 5 HCE Chess Engines + Stockfish 16 — Evaluation Architecture Synthesis
+# Top 6 HCE Engines + Stockfish 16 — Evaluation Architecture Synthesis
 
-Deep-dive analysis of Stash, Weiss, Clockwork, Drofa, Polaris, and Stockfish 16's
-classical HCE (the last version before pure NNUE, SF 16 retains the full
-classical eval as a fallback).
+Deep-dive analysis of Stash, Weiss, Clockwork, Drofa, Polaris, Ethereal 12.75
+(all pure HCE), and Stockfish 16's classical HCE (last version before NNUE).
 
 ---
 
@@ -35,13 +34,17 @@ range where positional terms can differentiate.
 
 ### Piece Value Comparison (Midgame)
 
-| Piece   | Boa   | Stash | Weiss | Clockwork | Drofa | Stockfish 16 |
-|---------|-------|-------|-------|-----------|-------|-------------|
-| Pawn    | 100   | 103   | 104   | 197       | 82    | 126         |
-| Knight  | 320   | 386   | 420   | 820       | 339   | 781         |
-| Bishop  | 330   | 402   | 427   | 867       | 366   | 825         |
-| Rook    | 500   | 528   | 569   | 1032      | 484   | 1276        |
-| Queen   | 900   | 1096  | 1485  | 2449      | 980   | 2538        |
+| Piece   | Boa   | Stash | Weiss | Clockwork | Drofa | Ethereal | SF16 |
+|---------|-------|-------|-------|-----------|-------|----------|------|
+| Pawn    | 100   | 103   | 104   | 197       | 82    | 82       | 126  |
+| Knight  | 320   | 386   | 420   | 820       | 339   | 426      | 781  |
+| Bishop  | 330   | 402   | 427   | 867       | 366   | 441      | 825  |
+| Rook    | 500   | 528   | 569   | 1032      | 484   | 627      | 1276 |
+| Queen   | 900   | 1096  | 1485  | 2449      | 980   | 1292     | 2538 |
+
+Ethereal is unique: its EG values are *higher* than MG for every piece
+(P=82/144, N=426/475, B=441/510, R=627/803, Q=1292/1623).  Pieces gain value
+in the endgame, which interacts with its scale factor system.
 
 Clockwork's values are 2.5× Boa's.  Weiss's queen is 1.65×.  Even Stash
 (the closest to Boa) has values 10-20% larger.
@@ -162,23 +165,50 @@ No other engine explicitly evaluates weak squares.
 Stash, Weiss, and Clockwork do NOT explicitly penalize king open files — it's
 captured implicitly through king zone attacks.
 
-### 3f. Nonlinear Output (Critical Pattern)
+### 3f. Nonlinear Output (THE Critical Pattern)
 
-Three engines use nonlinear transformations on the raw king safety score:
+**Every strong engine uses nonlinear king safety — and the formula is converging:**
 
-- **Stash**: `MG = max(bonus, 0)² / 256` — quadratic.  Small attacks → near zero.
-  Large attacks → explode.  This is the key insight: king safety should be
-  negligible until a critical mass of attackers, then amplify rapidly.
+| Engine | MG Formula | EG Formula |
+|--------|-----------|-----------|
+| Stockfish 16 | `danger² / 4096` | `danger / 16` |
+| Stash | `max(bonus, 0)² / 256` | `max(bonus, 0) / 16` |
+| Ethereal 12.75 | `mg * max(0, mg) / 720` | `max(0, eg) / 20` |
+| Clockwork | `A * sigmoid((x + C) / 32)` | Same |
+| Weiss | `power × CountModifier[c] / 128` | Same |
+| **Boa** | **Linear 7-entry lookup** | **Same** |
 
-- **Clockwork**: Sigmoid activation with tunable `a` (amplitude) and `c` (center).
-  `score = A * sigmoid((x + C) / 32)`.  Smooth nonlinear curve.
+The pattern: small attacks produce negligible scores (≤ 50 cp), but above a
+critical mass the penalty grows quadratically.  A danger of 40 → ~100cp.
+A danger of 120 → ~900cp.  Ratio is 1:9 even though danger only tripled.
 
-- **Weiss**: Attack power weighted by CountModifier (0=no attack, peaks at 3-7
-  attackers).  Step-wise nonlinearity.
+**This is the single most important fix for Boa's eval.**
+
+### 3g. The Closedness Innovation (Ethereal only)
+
+Ethereal has no material imbalance table.  Instead, `evaluateClosedness()` adjusts
+knight and rook values based on pawn structure openness:
+
+```
+closedness = (numPawns + 3*numRammedPawns - 4*openFileCount) / 3, clamped [0, 8]
+knights += ClosednessKnightAdjustment[closedness]  // bonus in closed positions
+rooks   += ClosednessRookAdjustment[closedness]    // penalty in closed positions
+```
+
+This is a lightweight alternative to the quadratic polynomial — 9 values per
+piece instead of 66 coefficients.
+
+### 3h. The PKNetwork (Ethereal only)
+
+Ethereal uses a small NN (224→32→2, ~7K weights) to evaluate pawn+king
+configurations.  It replaces hand-crafted pawn structure tables for the
+"slow" positional features while keeping hand-crafted mobility and threats
+for the "fast" tactical features.  This is a precursor to NNUE — a
+specialized network for a specific eval sub-task.
 
 **Boa's linear attack-unit-to-penalty lookup is the weakest approach.**
 
-### 3g. Stockfish's King Danger Formula (The Gold Standard)
+### 3i. Stockfish's King Danger Formula (The Gold Standard)
 
 Stockfish 16's `king_danger()` is the most sophisticated of all engines analyzed:
 
