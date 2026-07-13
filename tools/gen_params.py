@@ -415,22 +415,33 @@ def main():
     line(f"            QUEEN_MOBILITY_EG: {SA(queen_mob_eg)},")
 
     # King safety defaults
-    line(f"            KS_ATTACK_KNIGHT: 50,")
-    line(f"            KS_ATTACK_BISHOP: 30,")
-    line(f"            KS_ATTACK_ROOK: 35,")
-    line(f"            KS_ATTACK_QUEEN: 15,")
-    line(f"            KS_CHECK_KNIGHT: 80,")
-    line(f"            KS_CHECK_BISHOP: 45,")
-    line(f"            KS_CHECK_ROOK: 100,")
-    line(f"            KS_CHECK_QUEEN: 60,")
-    line(f"            KS_DANGER_DIVISOR_MG: 1024,")
+    line(f"            KS_ATTACK_KNIGHT: 80,")
+    line(f"            KS_ATTACK_BISHOP: 60,")
+    line(f"            KS_ATTACK_ROOK: 70,")
+    line(f"            KS_ATTACK_QUEEN: 35,")
+    line(f"            KS_CHECK_KNIGHT: 150,")
+    line(f"            KS_CHECK_BISHOP: 100,")
+    line(f"            KS_CHECK_ROOK: 200,")
+    line(f"            KS_CHECK_QUEEN: 120,")
+    line(f"            KS_DANGER_DIVISOR_MG: 256,")
     line(f"            KS_DANGER_DIVISOR_EG: 16,")
 
-    # Shelter: [edge_dist=3][rank=8] — small asymmetries cause large eval errors
-    # Start with zeroed tables; tune later when king danger detection works.
-    shelter_mg = [0]*24
+    # Shelter: [edge_dist=3][rank=8]
+    # Stockfish-derived: bonus when friendly pawn is close to king.
+    # Rank 7 = no pawn on file (zero). Rank 0-6 = distance from king.
+    # Edge dist: 0=edge file, 2=inner (center files near king)
+    shelter_mg = [
+        0, 85, 95, 53, 39, 23, 25, 0,  # edge file (A/H near king)
+        0, 64, 32, 0,  0,  0,  0,  0,   # adjacent file
+        0, 75, 19, 0,  0,  0,  0,  0,   # inner file (C-F near king)
+    ]
     shelter_eg = [0]*24
-    storm_mg = [0]*24
+    # Storm: penalty when enemy pawn is close to king (negated shelter)
+    storm_mg = [
+        0, -90, -60, 0, 0, 0, 0, 0,     # edge file
+        0, -20, 0, 0, 0, 0, 0, 0,       # adjacent
+        0, 0, 0, 0, 0, 0, 0, 0,         # inner
+    ]
     storm_eg = [0]*24
     line(f"            KS_SHELTER_MG: {SA(shelter_mg)},")
     line(f"            KS_SHELTER_EG: {SA(shelter_eg)},")

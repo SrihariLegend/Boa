@@ -21,7 +21,17 @@ pub(in crate::eval) fn king_safety(board: &Board, ctx: &EvalContext) -> (i32, i3
 
         let king_file = sq_file(king_sq);
         let king_rank = sq_rank(king_sq);
-        let king_zone = ctx.atk.king[king_sq as usize] | bb(king_sq);
+        let inner_ring = ctx.atk.king[king_sq as usize] | bb(king_sq);
+        // Outer ring: squares at Chebyshev distance 2 from the king
+        let outer_ring = {
+            let mut outer = 0u64;
+            let mut inner_sqs = inner_ring;
+            while inner_sqs != 0 {
+                let s = bb_pop_lsb(&mut inner_sqs);
+                outer |= ctx.atk.king[s as usize];
+            }
+            outer & !inner_ring // exclude inner ring squares
+        };
         let occ = board.occ_all;
 
         // ---- 1. Pawn shelter (3 files × 8 ranks) ----
@@ -36,26 +46,31 @@ pub(in crate::eval) fn king_safety(board: &Board, ctx: &EvalContext) -> (i32, i3
                            else { 2 };
 
             let our_pawns_on_file = board.pieces[ci][PieceType::Pawn as usize] & file_bb;
-            let shelter_rank = if our_pawns_on_file != 0 {
-                if color == Color::White {
-                    sq_rank(our_pawns_on_file.trailing_zeros() as u8) as usize
+            // shelter_rank = distance between king and pawn (0=pawn right in front, 7=no pawn)
+            let shelter_rank: usize = if our_pawns_on_file != 0 {
+                let pawn_rank = if color == Color::White {
+                    sq_rank(our_pawns_on_file.trailing_zeros() as u8)
                 } else {
-                    sq_rank(63 - our_pawns_on_file.leading_zeros() as u8) as usize
-                }
+                    sq_rank(63 - our_pawns_on_file.leading_zeros() as u8)
+                };
+                let dist = (king_rank as i32 - pawn_rank as i32).abs() as usize;
+                dist.min(7)
             } else { 7 }; // 7 means "no pawn"
 
             let s_idx = edge_dist * 8 + shelter_rank;
             shelter_mg += p.KS_SHELTER_MG[s_idx];
             shelter_eg += p.KS_SHELTER_EG[s_idx];
 
-            // Storm: enemy pawns on this file
+            // Storm: enemy pawns near our king
             let their_pawns_on_file = board.pieces[ti][PieceType::Pawn as usize] & file_bb;
             if their_pawns_on_file != 0 {
-                let storm_rank = if color == Color::White {
-                    sq_rank(their_pawns_on_file.trailing_zeros() as u8) as usize
+                let pawn_rank = if color == Color::White {
+                    sq_rank(their_pawns_on_file.trailing_zeros() as u8)
                 } else {
-                    sq_rank(63 - their_pawns_on_file.leading_zeros() as u8) as usize
+                    sq_rank(63 - their_pawns_on_file.leading_zeros() as u8)
                 };
+                let dist = (king_rank as i32 - pawn_rank as i32).abs() as usize;
+                let storm_rank = dist.min(7);
                 let st_idx = edge_dist * 8 + storm_rank;
                 shelter_mg += p.KS_STORM_MG[st_idx];
                 shelter_eg += p.KS_STORM_EG[st_idx];
@@ -81,22 +96,27 @@ pub(in crate::eval) fn king_safety(board: &Board, ctx: &EvalContext) -> (i32, i3
             }
         };
 
-        // Knight attacks on king zone
+        // Count attacks on inner and outer rings.
+        // Inner ring (adjacent to king): full weight.
+        // Outer ring (2 squares away): half weight.
+        let count_attacks = |atk: Bb, weight: i32| -> (i32, i32) {
+            let mut units = 0i32;
+            let mut cnt = 0i32;
+            if atk & inner_ring != 0 { units += weight; cnt += 1; }
+            if atk & outer_ring != 0 { units += weight / 2; cnt += 1; }
+            (units, cnt)
+        };
+
+        // Knight attacks
         let mut their_knights = board.pieces[ti][PieceType::Knight as usize];
         while their_knights != 0 {
             let sq = bb_pop_lsb(&mut their_knights);
             let atk = ctx.atk.knight[sq as usize];
-            if atk & king_zone != 0 {
-                attack_units += p.KS_ATTACK_KNIGHT;
-                _attack_count += 1;
-            }
-            // Knight checking the king?
+            let (u, c) = count_attacks(atk, p.KS_ATTACK_KNIGHT);
+            attack_units += u; _attack_count += c;
             if atk & bb(king_sq) != 0 {
-                if is_safe_for(sq, ti) {
-                    safe_checks_n += 1;
-                } else {
-                    unsafe_checks += 1;
-                }
+                if is_safe_for(sq, ti) { safe_checks_n += 1; }
+                else { unsafe_checks += 1; }
             }
         }
 
@@ -105,16 +125,11 @@ pub(in crate::eval) fn king_safety(board: &Board, ctx: &EvalContext) -> (i32, i3
         while their_bishops != 0 {
             let sq = bb_pop_lsb(&mut their_bishops);
             let atk = ctx.atk.bishop_attacks(sq, occ);
-            if atk & king_zone != 0 {
-                attack_units += p.KS_ATTACK_BISHOP;
-                _attack_count += 1;
-            }
+            let (u, c) = count_attacks(atk, p.KS_ATTACK_BISHOP);
+            attack_units += u; _attack_count += c;
             if atk & bb(king_sq) != 0 {
-                if is_safe_for(sq, ti) {
-                    safe_checks_b += 1;
-                } else {
-                    unsafe_checks += 1;
-                }
+                if is_safe_for(sq, ti) { safe_checks_b += 1; }
+                else { unsafe_checks += 1; }
             }
         }
 
@@ -123,16 +138,11 @@ pub(in crate::eval) fn king_safety(board: &Board, ctx: &EvalContext) -> (i32, i3
         while their_rooks != 0 {
             let sq = bb_pop_lsb(&mut their_rooks);
             let atk = ctx.atk.rook_attacks(sq, occ);
-            if atk & king_zone != 0 {
-                attack_units += p.KS_ATTACK_ROOK;
-                _attack_count += 1;
-            }
+            let (u, c) = count_attacks(atk, p.KS_ATTACK_ROOK);
+            attack_units += u; _attack_count += c;
             if atk & bb(king_sq) != 0 {
-                if is_safe_for(sq, ti) {
-                    safe_checks_r += 1;
-                } else {
-                    unsafe_checks += 1;
-                }
+                if is_safe_for(sq, ti) { safe_checks_r += 1; }
+                else { unsafe_checks += 1; }
             }
         }
 
@@ -141,17 +151,26 @@ pub(in crate::eval) fn king_safety(board: &Board, ctx: &EvalContext) -> (i32, i3
         while their_queens != 0 {
             let sq = bb_pop_lsb(&mut their_queens);
             let atk = ctx.atk.queen_attacks(sq, occ);
-            if atk & king_zone != 0 {
-                attack_units += p.KS_ATTACK_QUEEN;
-                _attack_count += 1;
-            }
+            let (u, c) = count_attacks(atk, p.KS_ATTACK_QUEEN);
+            attack_units += u; _attack_count += c;
             if atk & bb(king_sq) != 0 {
-                if is_safe_for(sq, ti) {
-                    safe_checks_q += 1;
-                } else {
-                    unsafe_checks += 1;
-                }
+                if is_safe_for(sq, ti) { safe_checks_q += 1; }
+                else { unsafe_checks += 1; }
             }
+        }
+
+        // Bonus: each enemy piece within 2 squares of king zone counts as half an attacker.
+        // This captures "attack potential" — pieces that can reach the king zone in 1 move.
+        {
+            let near_zone = inner_ring | outer_ring;
+            let near_knights = board.pieces[ti][PieceType::Knight as usize] & near_zone;
+            let near_bishops = board.pieces[ti][PieceType::Bishop as usize] & near_zone;
+            let near_rooks   = board.pieces[ti][PieceType::Rook   as usize] & near_zone;
+            let near_queens  = board.pieces[ti][PieceType::Queen  as usize] & near_zone;
+            attack_units += near_knights.count_ones() as i32 * p.KS_ATTACK_KNIGHT / 2;
+            attack_units += near_bishops.count_ones() as i32 * p.KS_ATTACK_BISHOP / 2;
+            attack_units += near_rooks.count_ones()   as i32 * p.KS_ATTACK_ROOK / 2;
+            attack_units += near_queens.count_ones()  as i32 * p.KS_ATTACK_QUEEN / 2;
         }
 
         // ---- 3. Assemble danger ----
