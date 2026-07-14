@@ -183,19 +183,33 @@ pub(in crate::search) fn quiescence(
     let mut best_move = MOVE_NONE;
     let mut best_score = stand_pat;
 
-    if stand_pat >= beta {
+    // Refine stand-pat with TT score when bound aligns (Reckless-style).
+    // If the TT has a tighter bound, use it instead of the raw eval.
+    if let Some(entry) = tt_entry_option {
+        let tt_score = score_from_tt(entry.score, ply);
+        if is_mate_score(tt_score) || tt_score.abs() < SCORE_MATE - MAX_PLY as Score {
+            match entry.bound {
+                Bound::Upper if tt_score < best_score => best_score = tt_score,
+                Bound::Lower if tt_score > best_score => best_score = tt_score,
+                Bound::Exact => best_score = tt_score,
+                _ => {}
+            }
+        }
+    }
+
+    if best_score >= beta {
         ctx.tt.store(
             hash,
-            score_to_tt(stand_pat, ply),
+            score_to_tt(best_score, ply),
             MOVE_NONE,
             0,
             Bound::Lower,
             raw_eval,
         );
-        return stand_pat;
+        return best_score;
     }
-    if stand_pat > alpha {
-        alpha = stand_pat;
+    if best_score > alpha {
+        alpha = best_score;
     }
 
     let mut list = gen_captures(board, ctx.atk);

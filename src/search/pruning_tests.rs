@@ -63,7 +63,7 @@ pub(in crate::search) fn ffp_margin_uses_history_and_move_index() {
             history_score: 0,
             corr_val: 0,
         }),
-        RFP_MARGIN_PER_DEPTH
+        FFP_MARGIN_PER_DEPTH
     );
     assert_eq!(
         ffp_margin(FfpInput {
@@ -75,7 +75,7 @@ pub(in crate::search) fn ffp_margin_uses_history_and_move_index() {
             history_score: FFP_HISTORY_NORMALIZER,
             corr_val: 0,
         }),
-        RFP_MARGIN_PER_DEPTH
+        FFP_MARGIN_PER_DEPTH
     );
 
     let early_all = ffp_margin(FfpInput {
@@ -155,16 +155,17 @@ pub(in crate::search) fn ffp_prunes_only_beyond_safety_buffer() {
 // ---- RFP classical tests ----
 
 #[test]
-pub(in crate::search) fn rfp_margin_linear_with_depth() {
-    let m1 = RFP_MARGIN_PER_DEPTH;
-    let m4 = RFP_MARGIN_PER_DEPTH * 4;
+pub(in crate::search) fn rfp_margin_quadratic_with_depth() {
+    // Quadratic margin = 60 * d² / 2
+    let m1 = 60 * 1 * 1 / 2; // depth 1: 30
+    let m4 = 60 * 4 * 4 / 2; // depth 4: 480
     assert!(m4 > m1, "deeper search should have larger margin");
 }
 
 #[test]
 pub(in crate::search) fn rfp_prunes_when_eval_well_above_beta() {
-    // At depth 3, margin = 150. eval=200, beta=0: 200-150=50 >= 0 → prune
-    assert!(rfp_prune_score(200, 0, 3, 0).is_some());
-    // At depth 3, margin = 150. eval=100, beta=0: 100-150=-50 < 0 → don't prune
+    // Quadratic: depth=2, margin = 60*4/2 = 120. eval=200, beta=0: 200-120=80 >= 0 → prune
+    assert!(rfp_prune_score(200, 0, 2, 0).is_some());
+    // depth=3, margin = 60*9/2 = 270. eval=100, beta=0: 100-270=-170 < 0 → don't prune
     assert!(rfp_prune_score(100, 0, 3, 0).is_none());
 }

@@ -155,6 +155,20 @@ pub(in crate::search) fn alpha_beta(
         ply,
     );
     if let Some(s) = tt_cutoff {
+        // Update history on TT cutoff (Reckless-style):
+        // reward the TT move that caused the cutoff so it orders higher next time.
+        if !is_pv && tt_move != MOVE_NONE && depth > 3 {
+            let side = board.side;
+            let moving_piece = board.sq_piece[move_from(tt_move) as usize];
+            if moving_piece != PIECE_NONE {
+                let is_cap = board.sq_piece[move_to(tt_move) as usize] != PIECE_NONE
+                    || move_flags(tt_move) == MF_EN_PASSANT;
+                if !is_cap {
+                    let bonus = history_delta(depth, true);
+                    add_history_score(ctx, side, moving_piece, tt_move, bonus);
+                }
+            }
+        }
         ctx.history_hashes.pop();
         return s;
     }
@@ -479,7 +493,7 @@ pub(in crate::search) fn alpha_beta(
                     && !is_mate_score(entry.score)
                 {
                     let tt_score = score_from_tt(entry.score, ply);
-                    let singular_beta = tt_score - 2 * depth;
+                    let singular_beta = tt_score - depth / 2;
 
                     let mut se_pv = Vec::new();
                     ctx.history_hashes.pop();
@@ -503,6 +517,16 @@ pub(in crate::search) fn alpha_beta(
                     if singular_score < singular_beta {
                         if ply < ctx.root_depth as usize + 8 {
                             extension = 1;
+                            // Multi-level extension (Reckless-style):
+                            // Deeper margin → very singular → extend more.
+                            let double_margin = depth / 2 + depth;
+                            let triple_margin = depth / 2 + depth * 3 / 2;
+                            if singular_score < singular_beta - double_margin {
+                                extension += 1;
+                            }
+                            if singular_score < singular_beta - triple_margin {
+                                extension += 1;
+                            }
                         }
                     } else if singular_beta >= beta {
                         multi_cut = true;
@@ -872,6 +896,26 @@ pub(in crate::search) fn alpha_beta(
 
     // Pop our position hash from history
     ctx.history_hashes.pop();
+
+    // Fail-low prior move update (Reckless-style):
+    // When a node fails low, the move that led here set up a position
+    // the opponent couldn't exploit — reward it.
+    if bound == Bound::Upper && (is_cut_node || is_pv) && ply > 0 {
+        let prior_move = ctx.stack[ply - 1].current_move;
+        if prior_move != MOVE_NONE {
+            let prior_is_cap = board.sq_piece[move_to(prior_move) as usize] != PIECE_NONE
+                || move_flags(prior_move) == MF_EN_PASSANT;
+            if !prior_is_cap {
+                let factor = 88 + (17 * moves_searched as i32).min(229);
+                let bonus = factor * (180 * depth - 37).min(2414) / 128;
+                // Prior move's piece is now at the TO square (parent made the move)
+                let prior_piece = board.sq_piece[move_to(prior_move) as usize];
+                if prior_piece != PIECE_NONE {
+                    add_history_score(ctx, board.side.flip(), prior_piece, prior_move, bonus);
+                }
+            }
+        }
+    }
 
     // Update correction history using the search result vs raw eval.
     if !in_check {

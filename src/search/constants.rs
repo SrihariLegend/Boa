@@ -39,12 +39,14 @@ pub(in crate::search) fn corr_w_ffp() -> i32 {
 // ---- RFP (Reverse Futility Pruning) ----
 
 /// RFP: maximum depth at which to apply. Standard: 5-8 (CPW).
-pub(in crate::search) const RFP_MAX_DEPTH: i32 = 5;
+/// Raised from 5 to 8 — at high depths where eval is far above beta,
+/// the quadratic margin keeps pruning safe.
+pub(in crate::search) const RFP_MAX_DEPTH: i32 = 8;
 
-/// RFP: margin per depth ply (centipawns). M = RFP_MARGIN_PER_DEPTH * d
-///     + CORR_W_RFP * |correction| / 512.
+/// RFP: margin per depth ply (centipawns). Quadratic formula:
+/// M = RFP_MARGIN_PER_DEPTH * d² / 2 + CORR_W_RFP * |correction| / 512.
 /// Standard range: 50-100 (CPW). [NEEDS SPRT]
-pub(in crate::search) const RFP_MARGIN_PER_DEPTH: i32 = 50;
+pub(in crate::search) const RFP_MARGIN_PER_DEPTH: i32 = 60;
 
 // ---- FFP (Forward Futility Pruning) ----
 

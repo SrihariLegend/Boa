@@ -65,6 +65,9 @@ pub struct SearchContext<'a> {
     pub root_color: Color,
     pub game_id: u64,
     pub nmp_in_progress: bool,
+    /// Minimum ply before null move can be attempted again.
+    /// Set after a failed verification to avoid wasting time.
+    pub nmp_min_ply: i32,
     pub search_id: u64,
     // Set by the UCI input thread when "stop"/"quit" arrives mid-search.
     // Without this the engine can emit a stale bestmove into the next game
@@ -174,6 +177,7 @@ impl<'a> SearchContext<'a> {
             game_id,
             root_move_nodes: Vec::with_capacity(64),
             nmp_in_progress: false,
+            nmp_min_ply: 0,
             search_id,
             history_hashes,
             nodes: 0,

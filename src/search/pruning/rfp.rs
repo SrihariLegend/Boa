@@ -7,7 +7,9 @@ use crate::probe;
 /// opponent's best efforts over `depth` plies, the score cannot drop below
 /// beta — so we can return a lower bound immediately.
 ///
-/// Margin: M = RFP_MARGIN_PER_DEPTH × depth + CORR_W_RFP × |corr_val| / 512
+/// Margin: M = RFP_MARGIN_PER_DEPTH × d² / 2 + CORR_W_RFP × |corr_val| / 512
+/// Quadratic margin (Reckless-style): at depth 8 this gives ~1920 cp,
+/// which is safe while still pruning deep won positions.
 /// When correction is large (eval unreliable), margins widen → prune less.
 pub(in crate::search) fn rfp_prune_score(
     static_eval: Score,
@@ -16,16 +18,14 @@ pub(in crate::search) fn rfp_prune_score(
     corr_val: i32,
 ) -> Option<Score> {
     let corr_margin = (corr_w_rfp() * corr_val.abs()) / 512;
-    let base_margin = RFP_MARGIN_PER_DEPTH * depth;
+    let base_margin = RFP_MARGIN_PER_DEPTH * depth * depth / 2;
     let margin = base_margin + corr_margin;
-    let pruned =
-        depth <= RFP_MAX_DEPTH && static_eval - margin >= beta && !is_mate_score(static_eval);
 
-    // Diagnostic: would this decision have been different without correction?
-    if corr_margin > 0 && depth <= RFP_MAX_DEPTH && !is_mate_score(static_eval) {
-        // rfp_corr_total is on SearchStats, but we don't have access here.
-        // We'll count in alpha_beta instead.
-    }
+    // Never RFP prune near mate scores — precision matters.
+    let pruned = depth <= RFP_MAX_DEPTH
+        && static_eval - margin >= beta
+        && !is_mate_score(static_eval)
+        && !is_mate_score(beta);
 
     probe!(
         Rfp,
