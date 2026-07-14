@@ -584,7 +584,7 @@ impl Board {
         let b = bb_popcount(self.pieces[ci][PieceType::Bishop as usize]) as i32;
         let r = bb_popcount(self.pieces[ci][PieceType::Rook as usize]) as i32;
         let q = bb_popcount(self.pieces[ci][PieceType::Queen as usize]) as i32;
-        n * 320 + b * 330 + r * 500 + q * 900
+        n * 387 + b * 410 + r * 563 + q * 1111
     }
 }
 

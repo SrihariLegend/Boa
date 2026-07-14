@@ -95,6 +95,7 @@ pub(in crate::search) fn quiescence(
         score_moves(board, ctx, &mut list, tt_move, ply);
 
         let mut best_move = MOVE_NONE;
+        let mut best_score = -SCORE_INF;
 
         let mut legal_moves = 0;
         for i in 0..list.count {
@@ -119,6 +120,13 @@ pub(in crate::search) fn quiescence(
             if ctx.stopped {
                 return 0;
             }
+            if score > best_score {
+                best_score = score;
+                if score > alpha {
+                    alpha = score;
+                    best_move = m;
+                }
+            }
             if score >= beta {
                 ctx.tt.store(
                     hash,
@@ -129,10 +137,6 @@ pub(in crate::search) fn quiescence(
                     raw_eval_from_tt.unwrap_or(0),
                 );
                 return score;
-            }
-            if score > alpha {
-                alpha = score;
-                best_move = m;
             }
         }
 
@@ -148,15 +152,20 @@ pub(in crate::search) fn quiescence(
             );
             return final_score;
         }
+
+        if best_move == MOVE_NONE {
+            best_move = tt_move;
+        }
+
         ctx.tt.store(
             hash,
-            score_to_tt(alpha, ply),
+            score_to_tt(best_score, ply),
             best_move,
             0,
-            get_bound(alpha, original_alpha, beta),
+            get_bound(best_score, original_alpha, beta),
             raw_eval_from_tt.unwrap_or(0),
         );
-        return alpha;
+        return best_score;
     }
 
     // Normal quiescence: captures only. In-check nodes are handled above with
@@ -172,6 +181,7 @@ pub(in crate::search) fn quiescence(
     let raw_eval = raw_eval_from_tt.unwrap_or(stand_pat as i16);
 
     let mut best_move = MOVE_NONE;
+    let mut best_score = stand_pat;
 
     if stand_pat >= beta {
         ctx.tt.store(
@@ -186,7 +196,6 @@ pub(in crate::search) fn quiescence(
     }
     if stand_pat > alpha {
         alpha = stand_pat;
-        best_move = MOVE_NONE;
     }
 
     let mut list = gen_captures(board, ctx.atk);
@@ -261,23 +270,30 @@ pub(in crate::search) fn quiescence(
         board.unmake_move(m, &undo, ctx.z);
 
         _captures_searched += 1;
+        if score > best_score {
+            best_score = score;
+            if score > alpha {
+                alpha = score;
+                best_move = m;
+            }
+        }
         if score >= beta {
             ctx.tt
                 .store(hash, score_to_tt(score, ply), m, 0, Bound::Lower, raw_eval);
             return score;
         }
-        if score > alpha {
-            alpha = score;
-            best_move = m;
-        }
+    }
+
+    if best_move == MOVE_NONE {
+        best_move = tt_move;
     }
 
     ctx.tt.store(
         hash,
-        score_to_tt(alpha, ply),
+        score_to_tt(best_score, ply),
         best_move,
         0,
-        get_bound(alpha, original_alpha, beta),
+        get_bound(best_score, original_alpha, beta),
         raw_eval,
     );
     sample_probe!(

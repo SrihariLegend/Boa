@@ -156,20 +156,15 @@ pub(in crate::eval) fn pawn_structure(board: &Board) -> (i32, i32) {
                 mg += pmg; eg += peg;
 
                 // Unstoppable passer
-                if promo_dist <= 5 {
+                if promo_dist <= 5 && board.non_pawn_material(color.flip()) == 0 {
                     let promo_sq = if color == Color::White { (file as Square) + 56 } else { file as Square };
                     let their_king = board.king_sq[ti];
                     if their_king != NO_SQUARE {
                         let king_dist = chebyshev_distance(their_king, promo_sq) as u8;
                         let advance_dist = promo_dist + if board.side == color { 0 } else { 1 };
                         if advance_dist < king_dist {
-                            let stoppers = board.occ[ti] & (BB_FILES[file as usize]
-                                | (if file > 0 { BB_FILES[(file - 1) as usize] } else { 0 })
-                                | (if file < 7 { BB_FILES[(file + 1) as usize] } else { 0 }));
-                            if stoppers & ranks_ahead(color, rank, file_bb) == 0 {
-                                mg += sign * p.UNSTOPPABLE_PASSER_BONUS_MG;
-                                eg += sign * p.UNSTOPPABLE_PASSER_BONUS_EG;
-                            }
+                            mg += sign * p.UNSTOPPABLE_PASSER_BONUS_MG;
+                            eg += sign * p.UNSTOPPABLE_PASSER_BONUS_EG;
                         }
                     }
                 }

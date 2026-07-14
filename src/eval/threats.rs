@@ -105,7 +105,41 @@ pub(in crate::eval) fn threats(board: &Board, ctx: &EvalContext) -> (i32, i32) {
             }
         }
 
-        // 6. Hanging pieces
+        // 6. OUR hanging pieces — pieces we have that are attacked by enemy
+        // and undefended. Penalize heavily — losing material is bad.
+        let our_pieces = board.pieces[ci][PieceType::Knight as usize]
+                       | board.pieces[ci][PieceType::Bishop as usize]
+                       | board.pieces[ci][PieceType::Rook as usize]
+                       | board.pieces[ci][PieceType::Queen as usize];
+        let our_undefended = our_pieces & !(if color == Color::White { white_pawn_attacks } else { black_pawn_attacks });
+        // Count enemy non-pawn attacks on our undefended pieces
+        let enemy_non_pawn_attacks = {
+            let mut atk = 0u64;
+            let mut en_pieces = board.pieces[ti][PieceType::Knight as usize];
+            while en_pieces != 0 { let esq = bb_pop_lsb(&mut en_pieces); atk |= ctx.atk.knight[esq as usize]; }
+            let mut eb_pieces = board.pieces[ti][PieceType::Bishop as usize];
+            while eb_pieces != 0 { let esq = bb_pop_lsb(&mut eb_pieces); atk |= ctx.atk.bishop_attacks(esq, occ); }
+            let mut er_pieces = board.pieces[ti][PieceType::Rook as usize];
+            while er_pieces != 0 { let esq = bb_pop_lsb(&mut er_pieces); atk |= ctx.atk.rook_attacks(esq, occ); }
+            let mut eq_pieces = board.pieces[ti][PieceType::Queen as usize];
+            while eq_pieces != 0 { let esq = bb_pop_lsb(&mut eq_pieces); atk |= ctx.atk.queen_attacks(esq, occ); }
+            atk
+        };
+        let our_hanging = our_undefended & (their_pawn_attacks | enemy_non_pawn_attacks);
+        // Use spec-derived hanging piece values
+        let mut hang_bb = our_hanging;
+        while hang_bb != 0 {
+            let tsq = bb_pop_lsb(&mut hang_bb);
+            let pt = piece_type(board.sq_piece[tsq as usize]);
+            match pt {
+                PieceType::Pawn => { mg -= sign * p.HANGING_PAWN_MG; eg -= sign * p.HANGING_PAWN_EG; }
+                PieceType::Knight | PieceType::Bishop => { mg -= sign * p.HANGING_MINOR_MG; eg -= sign * p.HANGING_MINOR_EG; }
+                PieceType::Rook | PieceType::Queen => { mg -= sign * p.HANGING_MAJOR_MG; eg -= sign * p.HANGING_MAJOR_EG; }
+                _ => {}
+            }
+        }
+
+        // 7. THEIR hanging pieces
         let their_undefended = their_pieces & !their_pawn_attacks;
         let mut hanging = our_pawn_attacks & their_undefended;
         while hanging != 0 {

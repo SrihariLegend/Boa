@@ -415,15 +415,15 @@ def main():
     line(f"            QUEEN_MOBILITY_EG: {SA(queen_mob_eg)},")
 
     # King safety defaults
-    line(f"            KS_ATTACK_KNIGHT: 80,")
-    line(f"            KS_ATTACK_BISHOP: 60,")
-    line(f"            KS_ATTACK_ROOK: 70,")
-    line(f"            KS_ATTACK_QUEEN: 35,")
-    line(f"            KS_CHECK_KNIGHT: 150,")
-    line(f"            KS_CHECK_BISHOP: 100,")
-    line(f"            KS_CHECK_ROOK: 200,")
-    line(f"            KS_CHECK_QUEEN: 120,")
-    line(f"            KS_DANGER_DIVISOR_MG: 256,")
+    line(f"            KS_ATTACK_KNIGHT: 50,")
+    line(f"            KS_ATTACK_BISHOP: 30,")
+    line(f"            KS_ATTACK_ROOK: 35,")
+    line(f"            KS_ATTACK_QUEEN: 15,")
+    line(f"            KS_CHECK_KNIGHT: 80,")
+    line(f"            KS_CHECK_BISHOP: 45,")
+    line(f"            KS_CHECK_ROOK: 100,")
+    line(f"            KS_CHECK_QUEEN: 60,")
+    line(f"            KS_DANGER_DIVISOR_MG: 1024,")
     line(f"            KS_DANGER_DIVISOR_EG: 16,")
 
     # Shelter: [edge_dist=3][rank=8]
@@ -489,8 +489,8 @@ def main():
     line(f"            THREAT_PAWN_PUSH_EG: 20,")
 
     # Passed pawn defaults
-    passer_mg = [0, 2, 5, 20, 60, 120, 200, 0]   # rank 1-8
-    passer_eg = [0, 5, 15, 50, 120, 260, 450, 0]
+    passer_mg = [0, 3, 12, 48, 140, 350, 800, 0]   # rank 1-8
+    passer_eg = [0, 6, 24, 96, 260, 650, 1400, 0]
     safe_adv_mg = [0, 1, 3, 10, 30, 60, 100, 0]
     safe_adv_eg = [0, 3, 8, 25, 60, 130, 220, 0]
     candidate_mg = [0, 2, 5, 12, 25, 50, 80, 0]
@@ -609,4 +609,12 @@ def main():
 
 
 if __name__ == "__main__":
+    # If params_best.json exists, load it and override defaults
+    import json as _json
+    _tuned = {}
+    if os.path.exists(os.path.join(ROOT, "params_best.json")):
+        with open(os.path.join(ROOT, "params_best.json")) as f:
+            _tuned = _json.load(f)
+    # Store tuned values globally so main() can access them
+    globals()['_TUNED'] = _tuned
     main()

@@ -705,7 +705,7 @@ pub(in crate::search) fn alpha_beta(
                 // Adjust re-search depth based on how much the reduced search
                 // exceeded alpha. Strong fail-high → search deeper (it was
                 // promising). Bare fail-high → search shallower (marginal).
-                let mut research_depth = depth - 1;
+                let mut research_depth = depth - 1 + extension;
                 if reduction > 0 && best_score > -SCORE_INF + 1000 {
                     if s > best_score + 50 {
                         research_depth += 1;
@@ -713,9 +713,9 @@ pub(in crate::search) fn alpha_beta(
                         research_depth = (research_depth - 1).max(1);
                     }
                 }
-                // Never search deeper than the original depth.
-                if research_depth > depth {
-                    research_depth = depth;
+                // Never search deeper than the original depth + extension.
+                if research_depth > depth + extension {
+                    research_depth = depth + extension;
                 }
 
                 s = -alpha_beta(
@@ -816,8 +816,8 @@ pub(in crate::search) fn alpha_beta(
 
         if score > best_score {
             best_score = score;
-            best_move = m;
             if score > alpha {
+                best_move = m;
                 alpha = score;
                 bound = Bound::Exact;
                 pv.clear();
@@ -878,6 +878,10 @@ pub(in crate::search) fn alpha_beta(
         let raw_eval_for_correction = ctx.stack[ply].static_eval.unwrap_or(static_eval);
         update_correction(ctx, board, depth, best_score, raw_eval_for_correction, ply, bound);
         ctx.stats.corr_update_count += 1;
+    }
+
+    if best_move == MOVE_NONE {
+        best_move = tt_move;
     }
 
     // TT store (mate scores converted to node-relative distance).

@@ -29,9 +29,9 @@ pub(in crate::eval) fn mobility_and_activity(board: &Board, ctx: &EvalContext) -
         let our_occ = board.occ[ci];
 
         let their_pawn_attacks = if color == Color::White {
-            pawn_attacks_black(board.pieces[1][PieceType::Pawn as usize])
+            pawn_attacks_black(board.pieces[Color::Black as usize][PieceType::Pawn as usize])
         } else {
-            pawn_attacks_white(board.pieces[0][PieceType::Pawn as usize])
+            pawn_attacks_white(board.pieces[Color::White as usize][PieceType::Pawn as usize])
         };
 
         // Knights
@@ -48,7 +48,6 @@ pub(in crate::eval) fn mobility_and_activity(board: &Board, ctx: &EvalContext) -
 
         // Bishops
         let mut bishops = board.pieces[ci][PieceType::Bishop as usize];
-        let our_pawns = board.pieces[ci][PieceType::Pawn as usize];
         while bishops != 0 {
             let sq = bb_pop_lsb(&mut bishops);
             let atk = ctx.atk.bishop_attacks(sq, occ);
@@ -58,16 +57,16 @@ pub(in crate::eval) fn mobility_and_activity(board: &Board, ctx: &EvalContext) -
             eg += sign * p.BISHOP_MOBILITY_EG[mob];
             mg += sign * outpost_bonus(sq, color, their_pawn_attacks, board, false);
 
-            // Bad bishop penalty
-            let is_light_squared = (bb(sq) & BB_LIGHT_SQUARES) != 0;
-            let same_color_pawns = if is_light_squared {
-                our_pawns & BB_LIGHT_SQUARES
+            // Bishop same-color pawn penalty (synthesis §10.4: keep)
+            let our_pawns_b = board.pieces[ci][PieceType::Pawn as usize];
+            let is_light = (bb(sq) & BB_LIGHT_SQUARES) != 0;
+            let same_color_pawns = if is_light {
+                (our_pawns_b & BB_LIGHT_SQUARES).count_ones() as i32
             } else {
-                our_pawns & BB_DARK_SQUARES
+                (our_pawns_b & BB_DARK_SQUARES).count_ones() as i32
             };
-            let bad_pawn_count = same_color_pawns.count_ones() as i32;
-            mg += sign * bad_pawn_count * p.BISHOP_PAWNS_SAME_COLOR_MG;
-            eg += sign * bad_pawn_count * p.BISHOP_PAWNS_SAME_COLOR_EG;
+            mg += sign * same_color_pawns * p.BISHOP_PAWNS_SAME_COLOR_MG;
+            eg += sign * same_color_pawns * p.BISHOP_PAWNS_SAME_COLOR_EG;
         }
 
         // Bishop pair

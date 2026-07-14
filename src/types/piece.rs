@@ -27,10 +27,10 @@ impl PieceType {
     pub fn material_value(self) -> i32 {
         match self {
             PieceType::Pawn => 100,
-            PieceType::Knight => 320,
-            PieceType::Bishop => 330,
-            PieceType::Rook => 500,
-            PieceType::Queen => 900,
+            PieceType::Knight => 387,
+            PieceType::Bishop => 410,
+            PieceType::Rook => 563,
+            PieceType::Queen => 1111,
             PieceType::King => 20000,
             PieceType::None => 0,
         }

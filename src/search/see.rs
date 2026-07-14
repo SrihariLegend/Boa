@@ -209,14 +209,23 @@ pub(in crate::search) fn is_pinned(
     let enemy = color.flip();
     let enemy_idx = enemy as usize;
     let occ_without = occ & !bb(sq);
-    let sliders = (atk.rook_attacks(king_sq, occ_without)
-        & (pieces[enemy_idx][PieceType::Rook as usize]
-            | pieces[enemy_idx][PieceType::Queen as usize]))
-        | (atk.bishop_attacks(king_sq, occ_without)
-            & (pieces[enemy_idx][PieceType::Bishop as usize]
-                | pieces[enemy_idx][PieceType::Queen as usize]));
+    
+    let rooks_queens = pieces[enemy_idx][PieceType::Rook as usize] | pieces[enemy_idx][PieceType::Queen as usize];
+    let bishops_queens = pieces[enemy_idx][PieceType::Bishop as usize] | pieces[enemy_idx][PieceType::Queen as usize];
 
-    sliders != 0 && (sliders & bb(target_sq)) == 0
+    let sliders_without = (atk.rook_attacks(king_sq, occ_without) & rooks_queens)
+        | (atk.bishop_attacks(king_sq, occ_without) & bishops_queens);
+
+    if sliders_without == 0 {
+        return false;
+    }
+
+    let sliders_with = (atk.rook_attacks(king_sq, occ) & rooks_queens)
+        | (atk.bishop_attacks(king_sq, occ) & bishops_queens);
+
+    let pinners = sliders_without & !sliders_with;
+
+    pinners != 0 && (pinners & bb(target_sq)) == 0
 }
 
 pub(in crate::search) fn attackers_to(

@@ -128,7 +128,7 @@ pub fn run() {
                 run_perft(&mut board, &atk, &z, d);
             }
             Some("eval") => {
-                use crate::eval::{evaluate, evaluate_breakdown, EvalContext, PawnEvalCache};
+                use crate::eval::{evaluate, EvalContext, PawnEvalCache};
                 let pawn_cache = std::cell::RefCell::new(PawnEvalCache::new());
                 let ctx = EvalContext {
                     atk: &atk,
