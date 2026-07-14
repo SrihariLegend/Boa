@@ -5,6 +5,7 @@ pub struct EngineOptions {
     pub eval: EvalOptions,
     pub search: SearchOptions,
     pub syzygy: SyzygyOptions,
+    pub book: BookOptions,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -28,6 +29,21 @@ pub struct SearchOptions {
     pub see: bool,
     pub see_qsearch_pruning: bool,
     pub forward_futility_pruning: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BookOptions {
+    pub enabled: bool,
+    pub path: String,
+}
+
+impl Default for BookOptions {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            path: String::new(),
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

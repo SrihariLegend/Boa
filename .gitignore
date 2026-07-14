@@ -32,3 +32,4 @@ repomix-output.xml
 /training_data/
 logs/
 .venv/
+komodo.bin

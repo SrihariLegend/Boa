@@ -55,6 +55,27 @@ pub(super) fn handle_go<'a>(tokens: impl Iterator<Item = &'a str>, go: GoContext
         }
     }
 
+    // ---- Probe book BEFORE config probe or SearchContext::new ----
+    // go.options is moved into SearchContext, so we must read it first.
+    let book_move = if go.options.book.enabled {
+        let book_path = if go.options.book.path.is_empty() {
+            ["komodo.bin", "book.bin", "engines/book.bin"]
+                .iter()
+                .find(|p| std::path::Path::new(p).exists())
+                .map(|p| p.to_string())
+        } else {
+            Some(go.options.book.path.clone())
+        };
+        book_path.and_then(|path| {
+            crate::book::Book::open(&path).ok().and_then(|book| {
+                let mut rng = || go.board.hash as u64 ^ go.search_id as u64;
+                book.probe(go.board, &mut rng)
+            })
+        })
+    } else {
+        None
+    };
+
     // Config event — once per search
     probe!(
         Config,
@@ -77,22 +98,33 @@ pub(super) fn handle_go<'a>(tokens: impl Iterator<Item = &'a str>, go: GoContext
         }
     );
 
-    let history_for_search =
-        go.position_history[..go.position_history.len().saturating_sub(1)].to_vec();
-    let mut ctx = SearchContext::new(
-        go.atk,
-        go.z,
-        go.tt,
-        limits,
-        history_for_search,
-        go.contempt,
-        go.options,
-        go.syzygy,
-        go.stop_flag,
-        go.game_id,
-        go.search_id,
-    );
-    let result = search(go.board, &mut ctx);
+    let result = if let Some(m) = book_move {
+        SearchResult {
+            best_move: m,
+            score: 0,
+            depth: 0,
+            nodes: 0,
+            pv: vec![m],
+        }
+    } else {
+        let history_for_search =
+            go.position_history[..go.position_history.len().saturating_sub(1)].to_vec();
+        let mut ctx = SearchContext::new(
+            go.atk,
+            go.z,
+            go.tt,
+            limits,
+            history_for_search,
+            go.contempt,
+            go.options,
+            go.syzygy,
+            go.stop_flag,
+            go.game_id,
+            go.search_id,
+        );
+        search(go.board, &mut ctx)
+    };
+
     println!("bestmove {}", move_name(result.best_move));
     let _ = io::stdout().flush();
 }

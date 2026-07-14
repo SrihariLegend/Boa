@@ -1,4 +1,5 @@
 pub mod board;
+pub mod book;
 pub mod config;
 pub mod diagnostics;
 pub mod eval;
