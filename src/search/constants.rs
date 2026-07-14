@@ -78,15 +78,19 @@ pub(in crate::search) const FFP_MAX_RANK: usize = 60;
 pub(in crate::search) const NULL_MOVE_MIN_DEPTH: i32 = 3;
 
 /// Late move reductions: minimum moves searched before applying LMR.
-/// Classic conservative LMR: reduce only late quiet moves.
-pub(in crate::search) const LMR_FULL_DEPTH_MOVES: usize = 4;
+/// Standard: 3 (Stockfish). Lowered from 4 — the old value combined
+/// with `ln(1)=0` meant the first 4–8 quiet moves got zero reduction
+/// on PV nodes, effectively disabling LMR entirely at shallow depths.
+pub(in crate::search) const LMR_FULL_DEPTH_MOVES: usize = 3;
 
 /// LMR: minimum depth to start reducing.
 /// Standard: 3 (CPW).
 pub(in crate::search) const LMR_MIN_DEPTH: i32 = 3;
 
 /// LMR: log-product divisor. Smaller values reduce more aggressively.
-pub(in crate::search) const LMR_LOG_DIVISOR: f64 = 2.5;
+/// Reduced from 2.5 to 2.0 — the old value was too conservative,
+/// producing near-zero reductions for the first several quiet moves.
+pub(in crate::search) const LMR_LOG_DIVISOR: f64 = 2.0;
 
 /// LMR: normalize quiet history into a small reduction adjustment.
 /// Clamped at HISTORY_GRAVITY (the natural ceiling under gravity aging).

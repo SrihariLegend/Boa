@@ -8,7 +8,8 @@ const CORRHIST_LIMIT: i32 = 1024;
 
 /// Divisor for correction value before applying to eval.
 /// correction_value / CORRHIST_DIVISOR is the actual centipawn adjustment.
-///
+pub(in crate::search) const CORRHIST_DIVISOR: i32 = 128;
+
 /// Gravity constant for correction history updates.
 const CORRHIST_GRAVITY: i32 = 1024;
 

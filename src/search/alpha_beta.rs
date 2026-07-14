@@ -137,7 +137,9 @@ pub(in crate::search) fn alpha_beta(
     // Absolute ply cap based on current iteration depth, not max_depth.
     // This prevents search explosion in endgames with long checking sequences.
     let ply_limit = ctx.root_depth as usize + 2;
-    let depth = if in_check && depth >= 4 && ply < ply_limit {
+    // Extend when in check at any remaining depth — the ply_limit cap
+    // already prevents search explosions (Reckless/Stockfish style).
+    let depth = if in_check && ply < ply_limit {
         depth + 1
     } else {
         depth
@@ -257,9 +259,8 @@ pub(in crate::search) fn alpha_beta(
         ctx.stack[ply].non_pawn_hashes = Some((np_hash_w, np_hash_b));
     }
 
-    // Compute correction value — used to widen pruning margins when eval
-    // is unreliable for this position type. The raw static_eval feeds
-    // pruning; |corr|/512 is added to each margin as an uncertainty term.
+    // Compute correction value — learns systematic eval bias for this
+    // position type. Applied to static_eval and used to widen pruning margins.
     let corr_val = if !in_check {
         compute_correction(ctx, board, ply)
     } else {
@@ -268,13 +269,22 @@ pub(in crate::search) fn alpha_beta(
     if ply < MAX_PLY {
         ctx.stack[ply].correction_value = Some(corr_val);
     }
+
+    // Store the RAW eval (before correction) for correction history updates.
+    // The update formula learns best_score - raw_eval, so it needs the
+    // uncorrected value.
+    let raw_static_eval = static_eval;
+    if !in_check {
+        static_eval += corr_val / CORRHIST_DIVISOR;
+    }
+
     let improving = if !in_check {
         is_improving(ctx, static_eval, ply)
     } else {
         false
     };
     if ply < MAX_PLY {
-        ctx.stack[ply].static_eval = if !in_check { Some(static_eval) } else { None };
+        ctx.stack[ply].static_eval = if !in_check { Some(raw_static_eval) } else { None };
     }
     let mut depth = depth;
     // Threat extension (6.3)

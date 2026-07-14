@@ -24,7 +24,8 @@ pub(in crate::search) fn compute_lmr_reduction_details(
         };
     }
     ctx.stats.lmr_attempts += 1;
-    let move_count = input.moves_searched - LMR_FULL_DEPTH_MOVES + 1;
+    let move_count = input.moves_searched - LMR_FULL_DEPTH_MOVES + 2;
+    // +2 ensures move_count ≥ 2, so ln(move_count) > 0 always.
     let depth_ln = (input.depth as f64).ln();
     let move_ln = (move_count as f64).ln();
     let mut reduction = (0.5 + depth_ln * move_ln / LMR_LOG_DIVISOR).floor() as i32;
