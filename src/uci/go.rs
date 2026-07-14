@@ -55,23 +55,36 @@ pub(super) fn handle_go<'a>(tokens: impl Iterator<Item = &'a str>, go: GoContext
         }
     }
 
-    // ---- Probe book BEFORE config probe or SearchContext::new ----
-    // go.options is moved into SearchContext, so we must read it first.
+    // ---- Probe book BEFORE reading options (which are moved into SearchContext) ----
+    static BOOK_WARNED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     let book_move = if go.options.book.enabled {
         let book_path = if go.options.book.path.is_empty() {
-            ["komodo.bin", "book.bin", "engines/book.bin"]
-                .iter()
-                .find(|p| std::path::Path::new(p).exists())
-                .map(|p| p.to_string())
+            // Search: cwd, next to executable, then common names
+            let mut candidates = vec!["komodo.bin".to_string(), "book.bin".to_string()];
+            if let Ok(exe) = std::env::current_exe() {
+                if let Some(dir) = exe.parent() {
+                    candidates.push(dir.join("komodo.bin").to_string_lossy().to_string());
+                    candidates.push(dir.join("book.bin").to_string_lossy().to_string());
+                }
+            }
+            candidates.iter().find(|p| std::path::Path::new(p).exists()).cloned()
         } else {
             Some(go.options.book.path.clone())
         };
-        book_path.and_then(|path| {
-            crate::book::Book::open(&path).ok().and_then(|book| {
-                let mut rng = || go.board.hash as u64 ^ go.search_id as u64;
-                book.probe(go.board, &mut rng)
-            })
-        })
+        let result = book_path.and_then(|path| {
+            crate::book::Book::open(&path).ok().map(|book| (path, book))
+        }).and_then(|(path, book)| {
+            static LOADED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+            if !LOADED.swap(true, std::sync::atomic::Ordering::Relaxed) {
+                    println!("info string Book loaded: {path} ({} entries)", book.num_entries);
+            }
+            let mut rng = || go.board.hash as u64 ^ go.search_id as u64;
+            book.probe(go.board, &mut rng)
+        });
+        if result.is_none() && !BOOK_WARNED.swap(true, std::sync::atomic::Ordering::Relaxed) {
+            println!("info string Book enabled but no book file found (looked for komodo.bin, book.bin)");
+        }
+        result
     } else {
         None
     };
@@ -99,6 +112,7 @@ pub(super) fn handle_go<'a>(tokens: impl Iterator<Item = &'a str>, go: GoContext
     );
 
     let result = if let Some(m) = book_move {
+        println!("info string Book: {}", move_name(m));
         SearchResult {
             best_move: m,
             score: 0,

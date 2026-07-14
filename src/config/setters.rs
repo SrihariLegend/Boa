@@ -23,6 +23,11 @@ impl EngineOptions {
             "syzygyprobedepth" => set_u32(&mut self.syzygy.probe_depth, value, 0, 64),
             "syzygyprobelimit" => set_usize(&mut self.syzygy.probe_limit, value, 0, 6),
             "syzygy50moverule" => set_bool(&mut self.syzygy.fifty_move_rule, value),
+            "ownbook" => set_bool(&mut self.book.enabled, value),
+            "bookpath" => {
+                self.book.path = value.to_string();
+                true
+            }
             _ => false,
         }
     }

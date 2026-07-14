@@ -27,4 +27,8 @@ pub(super) fn print_engine_options() {
     println!("option name SEE type check default {}", defaults.search.see);
     println!("option name SEEPruning type check default {}", defaults.search.see_qsearch_pruning);
     println!("option name FutilityPruning type check default {}", defaults.search.forward_futility_pruning);
+
+    // --- Opening book ---
+    println!("option name OwnBook type check default {}", defaults.book.enabled);
+    println!("option name BookPath type string default {}", defaults.book.path);
 }
