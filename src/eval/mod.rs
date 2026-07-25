@@ -17,16 +17,16 @@ use crate::config::{scale_score_pair, EngineOptions};
 use crate::movegen::{pawn_attacks_black, pawn_attacks_white, AttackTables};
 use crate::types::*;
 
-pub mod params;
 mod king;
 mod material;
 mod mobility;
+pub mod params;
 mod pawns;
 mod pst;
 mod space;
-mod threats;
 #[cfg(test)]
 mod tests;
+mod threats;
 mod types;
 
 pub(in crate::eval) use king::*;
@@ -40,4 +40,3 @@ pub(in crate::eval) use threats::*;
 pub(crate) use mobility::side_mobility;
 pub(crate) use pawns::PawnEvalCache;
 pub use types::{evaluate, evaluate_breakdown, EvalContext};
-

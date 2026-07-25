@@ -222,7 +222,7 @@ impl TranspositionTable {
                 hit: true, // "hit" means the store operation was performed
                 entry_type: bound_str(bound),
                 entry_depth: depth,
-                entry_score: score.into(),
+                entry_score: score,
                 entry_age: age,
                 slot_index: replace_slot_index as u8,
                 replaced: true,
@@ -251,7 +251,8 @@ impl TranspositionTable {
 
     pub fn hashfull(&self) -> usize {
         let age = self.age.load(Ordering::Relaxed);
-        let count = self.buckets
+        let count = self
+            .buckets
             .iter()
             .take(1000) // Sample first 1000 buckets
             .flat_map(|bucket| bucket.entries.iter())
@@ -264,7 +265,7 @@ impl TranspositionTable {
                 entry.age == age && entry.bound != Bound::None
             })
             .count();
-        
+
         // Spec 14.4: Each bucket has 3 entries. Count all 3, sum across all 1000 buckets.
         // Return sum * 1000 / 3000 to produce a value in 0-1000 (permille) standard UCI format.
         (count * 1000) / 3000

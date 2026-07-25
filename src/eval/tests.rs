@@ -42,8 +42,10 @@ pub(in crate::eval) fn rook_behind_white_passer_is_rewarded() {
 
     assert_eq!(
         (with_rook.0 - without_rook.0, with_rook.1 - without_rook.1),
-        (crate::eval::params::get_params().ROOK_BEHIND_PASSER_BONUS_MG,
-         crate::eval::params::get_params().ROOK_BEHIND_PASSER_BONUS_EG),
+        (
+            crate::eval::params::get_params().ROOK_BEHIND_PASSER_BONUS_MG,
+            crate::eval::params::get_params().ROOK_BEHIND_PASSER_BONUS_EG
+        ),
     );
 }
 
@@ -62,7 +64,10 @@ pub(in crate::eval) fn rook_behind_black_passer_is_rewarded() {
 
     assert_eq!(
         (with_rook.0 - without_rook.0, with_rook.1 - without_rook.1),
-        (-crate::eval::params::get_params().ROOK_BEHIND_PASSER_BONUS_MG, -crate::eval::params::get_params().ROOK_BEHIND_PASSER_BONUS_EG),
+        (
+            -crate::eval::params::get_params().ROOK_BEHIND_PASSER_BONUS_MG,
+            -crate::eval::params::get_params().ROOK_BEHIND_PASSER_BONUS_EG
+        ),
     );
 }
 

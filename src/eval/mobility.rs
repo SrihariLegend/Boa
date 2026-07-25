@@ -13,7 +13,10 @@ pub(in crate::eval) fn rook_file_bonus(file_bb: Bb, our_pawns: Bb, their_pawns: 
     if their_pawns & file_bb == 0 {
         (p.ROOK_OPEN_FILE_BONUS_MG, p.ROOK_OPEN_FILE_BONUS_EG)
     } else {
-        (p.ROOK_SEMI_OPEN_FILE_BONUS_MG, p.ROOK_SEMI_OPEN_FILE_BONUS_EG)
+        (
+            p.ROOK_SEMI_OPEN_FILE_BONUS_MG,
+            p.ROOK_SEMI_OPEN_FILE_BONUS_EG,
+        )
     }
 }
 
@@ -92,7 +95,11 @@ pub(in crate::eval) fn mobility_and_activity(board: &Board, ctx: &EvalContext) -
             mg += sign * rk_mg;
             eg += sign * rk_eg;
 
-            let seventh_rank = if color == Color::White { BB_RANK_7 } else { BB_RANK_2 };
+            let seventh_rank = if color == Color::White {
+                BB_RANK_7
+            } else {
+                BB_RANK_2
+            };
             if bb(sq) & seventh_rank != 0 {
                 mg += sign * p.ROOK_ON_SEVENTH_BONUS_MG;
                 eg += sign * p.ROOK_ON_SEVENTH_BONUS_EG;
@@ -142,20 +149,35 @@ pub(in crate::eval) fn mobility_and_activity(board: &Board, ctx: &EvalContext) -
 }
 
 pub(in crate::eval) fn outpost_bonus(
-    sq: Square, color: Color, their_pawn_attacks: Bb, board: &Board, is_knight: bool,
+    sq: Square,
+    color: Color,
+    their_pawn_attacks: Bb,
+    board: &Board,
+    is_knight: bool,
 ) -> i32 {
     let p = crate::eval::params::get_params();
     if bb(sq) & their_pawn_attacks != 0 {
         return 0;
     }
     let r = sq_rank(sq);
-    let in_outpost_zone = if color == Color::White { (3..=5).contains(&r) } else { (2..=4).contains(&r) };
+    let in_outpost_zone = if color == Color::White {
+        (3..=5).contains(&r)
+    } else {
+        (2..=4).contains(&r)
+    };
     if !in_outpost_zone {
         return 0;
     }
     let file = sq_file(sq);
-    let adj_files = (if file > 0 { BB_FILES[(file - 1) as usize] } else { 0 })
-        | (if file < 7 { BB_FILES[(file + 1) as usize] } else { 0 });
+    let adj_files = (if file > 0 {
+        BB_FILES[(file - 1) as usize]
+    } else {
+        0
+    }) | (if file < 7 {
+        BB_FILES[(file + 1) as usize]
+    } else {
+        0
+    });
     let their_pawns = board.pieces[color.flip() as usize][PieceType::Pawn as usize];
     let is_true_outpost = if color == Color::White {
         let mask = ranks_behind_inclusive(Color::Black, r, adj_files);
@@ -173,9 +195,17 @@ pub(in crate::eval) fn outpost_bonus(
         pawn_attacks_black(board.pieces[color as usize][PieceType::Pawn as usize])
     };
     if our_pawn_attacks & bb(sq) != 0 {
-        if is_knight { p.OUTPOST_SUPPORTED } else { p.BISHOP_OUTPOST_SUPPORTED }
+        if is_knight {
+            p.OUTPOST_SUPPORTED
+        } else {
+            p.BISHOP_OUTPOST_SUPPORTED
+        }
     } else {
-        if is_knight { p.OUTPOST_UNSUPPORTED } else { p.BISHOP_OUTPOST_UNSUPPORTED }
+        if is_knight {
+            p.OUTPOST_UNSUPPORTED
+        } else {
+            p.BISHOP_OUTPOST_UNSUPPORTED
+        }
     }
 }
 

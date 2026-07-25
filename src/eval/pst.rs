@@ -29,12 +29,12 @@ pub(in crate::eval) fn pst_value(pt: PieceType, sq: Square, color: Color) -> (i3
     };
     let p = crate::eval::params::get_params();
     match pt {
-        PieceType::Pawn   => (p.PST_PAWN_MG[idx],   p.PST_PAWN_EG[idx]),
+        PieceType::Pawn => (p.PST_PAWN_MG[idx], p.PST_PAWN_EG[idx]),
         PieceType::Knight => (p.PST_KNIGHT_MG[idx], p.PST_KNIGHT_EG[idx]),
         PieceType::Bishop => (p.PST_BISHOP_MG[idx], p.PST_BISHOP_EG[idx]),
-        PieceType::Rook   => (p.PST_ROOK_MG[idx],   p.PST_ROOK_EG[idx]),
-        PieceType::Queen  => (p.PST_QUEEN_MG[idx],  p.PST_QUEEN_EG[idx]),
-        PieceType::King   => (p.PST_KING_MG[idx],   p.PST_KING_EG[idx]),
-        PieceType::None   => (0, 0),
+        PieceType::Rook => (p.PST_ROOK_MG[idx], p.PST_ROOK_EG[idx]),
+        PieceType::Queen => (p.PST_QUEEN_MG[idx], p.PST_QUEEN_EG[idx]),
+        PieceType::King => (p.PST_KING_MG[idx], p.PST_KING_EG[idx]),
+        PieceType::None => (0, 0),
     }
 }

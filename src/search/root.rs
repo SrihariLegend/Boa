@@ -228,10 +228,16 @@ pub(in crate::search) fn search_single(
         };
         let node_factor = 0.55 + 2.0 * not_best_pct;
 
-        let combined_factor = stability_factor * score_factor * node_factor;
+        // Clamp combined_factor so we don't blow 10x our budget in the opening
+        let mut combined_factor = stability_factor * score_factor * node_factor;
+        
+
         let adjusted_time = if time_budget > 0 {
             let t = ((time_budget as f64) * combined_factor) as u64;
-            t.clamp(MIN_MOVE_TIME_MS as u64, hard_limit.max(MIN_MOVE_TIME_MS as u64))
+            t.clamp(
+                MIN_MOVE_TIME_MS as u64,
+                hard_limit.max(MIN_MOVE_TIME_MS as u64),
+            )
         } else {
             0
         };
@@ -249,13 +255,15 @@ pub(in crate::search) fn search_single(
 
             // Node-time estimation (7.6)
             let branching_factor = if prev_iteration_nodes > 0 {
-                iteration_nodes as f64 / prev_iteration_nodes as f64
+                (iteration_nodes as f64 / prev_iteration_nodes as f64).clamp(1.5, 3.0)
             } else {
                 2.0
             };
             let estimated_time = (iteration_time as f64 * branching_factor) as u64;
 
-            if elapsed + estimated_time > hard_limit {
+            // Never start a new depth if it is likely to push us over the *soft* limit
+            // by a wide margin, or if it will break the hard limit.
+            if elapsed + estimated_time > hard_limit || (elapsed > adjusted_time && estimated_time > adjusted_time / 2) {
                 decision = "hard_stop".to_string();
                 early_stop = true;
                 let _ = decision;

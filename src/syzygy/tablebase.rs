@@ -57,11 +57,11 @@ impl SyzygyTablebase {
                         "draw"
                     },
                     distance_to_mate: if score.abs() > SCORE_MATE - 128 {
-                        (SCORE_MATE - score.abs()) as i32
+                        SCORE_MATE - score.abs()
                     } else {
                         0
                     },
-                    piece_count: board.occ_all.count_ones() as i32,
+                    piece_count: board.occ_all.count_ones() as u8,
                     dtz_value: 0,
                     wdl_probe_success: true,
                 }

@@ -209,9 +209,11 @@ pub(in crate::search) fn is_pinned(
     let enemy = color.flip();
     let enemy_idx = enemy as usize;
     let occ_without = occ & !bb(sq);
-    
-    let rooks_queens = pieces[enemy_idx][PieceType::Rook as usize] | pieces[enemy_idx][PieceType::Queen as usize];
-    let bishops_queens = pieces[enemy_idx][PieceType::Bishop as usize] | pieces[enemy_idx][PieceType::Queen as usize];
+
+    let rooks_queens =
+        pieces[enemy_idx][PieceType::Rook as usize] | pieces[enemy_idx][PieceType::Queen as usize];
+    let bishops_queens = pieces[enemy_idx][PieceType::Bishop as usize]
+        | pieces[enemy_idx][PieceType::Queen as usize];
 
     let sliders_without = (atk.rook_attacks(king_sq, occ_without) & rooks_queens)
         | (atk.bishop_attacks(king_sq, occ_without) & bishops_queens);

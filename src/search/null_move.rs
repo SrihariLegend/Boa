@@ -84,9 +84,7 @@ pub(in crate::search) fn try_null_move(
         // beta), skip verification — the null-move cutoff is spurious.
         if let Some(tt_entry) = ctx.tt.probe(board.hash) {
             let tt_s = score_from_tt(tt_entry.score, ply);
-            if tt_entry.depth >= (depth - r) as i8
-                && tt_entry.bound == Bound::Lower
-                && tt_s >= beta
+            if tt_entry.depth >= (depth - r) as i8 && tt_entry.bound == Bound::Lower && tt_s >= beta
             {
                 ctx.nmp_min_ply = 0;
                 return Some(beta);

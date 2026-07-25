@@ -157,7 +157,7 @@ pub(in crate::search) fn ffp_prunes_only_beyond_safety_buffer() {
 #[test]
 pub(in crate::search) fn rfp_margin_quadratic_with_depth() {
     // Quadratic margin = 60 * d² / 2
-    let m1 = 60 * 1 * 1 / 2; // depth 1: 30
+    let m1 = 60 / 2; // depth 1: 30
     let m4 = 60 * 4 * 4 / 2; // depth 4: 480
     assert!(m4 > m1, "deeper search should have larger margin");
 }

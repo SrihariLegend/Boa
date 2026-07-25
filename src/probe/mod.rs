@@ -22,7 +22,7 @@ static PROBE_BUS: RwLock<Option<Arc<ProbeBus>>> = RwLock::new(None);
 
 #[cfg(feature = "probes")]
 std::thread_local! {
-    static SAMPLE_CTR: std::cell::Cell<u64> = std::cell::Cell::new(0);
+    static SAMPLE_CTR: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
 
 /// Returns true every `rate` calls (per thread, deterministic).

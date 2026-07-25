@@ -67,22 +67,31 @@ pub(super) fn handle_go<'a>(tokens: impl Iterator<Item = &'a str>, go: GoContext
                     candidates.push(dir.join("book.bin").to_string_lossy().to_string());
                 }
             }
-            candidates.iter().find(|p| std::path::Path::new(p).exists()).cloned()
+            candidates
+                .iter()
+                .find(|p| std::path::Path::new(p).exists())
+                .cloned()
         } else {
             Some(go.options.book.path.clone())
         };
-        let result = book_path.and_then(|path| {
-            crate::book::Book::open(&path).ok().map(|book| (path, book))
-        }).and_then(|(path, book)| {
-            static LOADED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-            if !LOADED.swap(true, std::sync::atomic::Ordering::Relaxed) {
-                    println!("info string Book loaded: {path} ({} entries)", book.num_entries);
-            }
-            let mut rng = || go.board.hash as u64 ^ go.search_id as u64;
-            book.probe(go.board, &mut rng)
-        });
+        let result = book_path
+            .and_then(|path| crate::book::Book::open(&path).ok().map(|book| (path, book)))
+            .and_then(|(path, book)| {
+                static LOADED: std::sync::atomic::AtomicBool =
+                    std::sync::atomic::AtomicBool::new(false);
+                if !LOADED.swap(true, std::sync::atomic::Ordering::Relaxed) {
+                    println!(
+                        "info string Book loaded: {path} ({} entries)",
+                        book.num_entries
+                    );
+                }
+                let mut rng = || go.board.hash ^ go.search_id;
+                book.probe(go.board, &mut rng)
+            });
         if result.is_none() && !BOOK_WARNED.swap(true, std::sync::atomic::Ordering::Relaxed) {
-            println!("info string Book enabled but no book file found (looked for komodo.bin, book.bin)");
+            println!(
+                "info string Book enabled but no book file found (looked for komodo.bin, book.bin)"
+            );
         }
         result
     } else {

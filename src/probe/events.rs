@@ -273,7 +273,7 @@ pub struct TtProbeEvent {
     #[cfg_attr(feature = "probes", serde(rename = "es"))]
     pub entry_score: i32,
     #[cfg_attr(feature = "probes", serde(rename = "ag"))]
-    pub entry_age: u8,
+    pub entry_age: u16,
     #[cfg_attr(feature = "probes", serde(rename = "si"))]
     pub slot_index: u8,
     #[cfg_attr(feature = "probes", serde(rename = "re"))]

@@ -73,7 +73,9 @@ pub fn evaluate_breakdown(board: &Board, ctx: &EvalContext) -> EvalBreakdown {
             cached
         } else {
             let result = pawn_structure(board);
-            ctx.pawn_cache.borrow_mut().store(board.pawn_hash, result.0, result.1);
+            ctx.pawn_cache
+                .borrow_mut()
+                .store(board.pawn_hash, result.0, result.1);
             result
         }
     };
@@ -177,11 +179,17 @@ pub(in crate::eval) fn endgame_scale(board: &Board, score: Score) -> Score {
     if score.abs() < 10 {
         return score; // Don't bother scaling dead drawn scores
     }
-    let strong_side = if score > 0 { Color::White } else { Color::Black };
+    let strong_side = if score > 0 {
+        Color::White
+    } else {
+        Color::Black
+    };
     let weak_side = strong_side.flip();
 
-    let strong_pawns = board.pieces[strong_side as usize][PieceType::Pawn as usize].count_ones() as i32;
-    let _weak_pawns = board.pieces[weak_side as usize][PieceType::Pawn as usize].count_ones() as i32;
+    let strong_pawns =
+        board.pieces[strong_side as usize][PieceType::Pawn as usize].count_ones() as i32;
+    let _weak_pawns =
+        board.pieces[weak_side as usize][PieceType::Pawn as usize].count_ones() as i32;
 
     let mut scale = 128; // out of 128 (1.0)
 
@@ -208,15 +216,17 @@ pub(in crate::eval) fn endgame_scale(board: &Board, score: Score) -> Score {
     // Pawnless endgames are often drawn unless significant material advantage
     if strong_pawns == 0 {
         // Evaluate material difference
-        let strong_non_pawns = board.pieces[strong_side as usize][PieceType::Knight as usize].count_ones() +
-                               board.pieces[strong_side as usize][PieceType::Bishop as usize].count_ones() +
-                               board.pieces[strong_side as usize][PieceType::Rook as usize].count_ones() +
-                               board.pieces[strong_side as usize][PieceType::Queen as usize].count_ones();
-        
-        let weak_non_pawns = board.pieces[weak_side as usize][PieceType::Knight as usize].count_ones() +
-                             board.pieces[weak_side as usize][PieceType::Bishop as usize].count_ones() +
-                             board.pieces[weak_side as usize][PieceType::Rook as usize].count_ones() +
-                             board.pieces[weak_side as usize][PieceType::Queen as usize].count_ones();
+        let strong_non_pawns = board.pieces[strong_side as usize][PieceType::Knight as usize]
+            .count_ones()
+            + board.pieces[strong_side as usize][PieceType::Bishop as usize].count_ones()
+            + board.pieces[strong_side as usize][PieceType::Rook as usize].count_ones()
+            + board.pieces[strong_side as usize][PieceType::Queen as usize].count_ones();
+
+        let weak_non_pawns = board.pieces[weak_side as usize][PieceType::Knight as usize]
+            .count_ones()
+            + board.pieces[weak_side as usize][PieceType::Bishop as usize].count_ones()
+            + board.pieces[weak_side as usize][PieceType::Rook as usize].count_ones()
+            + board.pieces[weak_side as usize][PieceType::Queen as usize].count_ones();
 
         if strong_non_pawns == weak_non_pawns {
             scale = 16; // E.g., R vs R, N vs N, B vs B
@@ -229,7 +239,7 @@ pub(in crate::eval) fn endgame_scale(board: &Board, score: Score) -> Score {
     // Taper the scale so it only applies strongly to the endgame
     let phase = compute_phase(board); // 256 = midgame, 0 = endgame
     let phase_f = phase as f32 / 256.0;
-    
+
     // Final scale blends between 128 (midgame) and the calculated scale (endgame)
     let final_scale = ((128.0 * phase_f) + (scale as f32 * (1.0 - phase_f))) as i32;
 

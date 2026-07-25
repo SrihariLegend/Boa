@@ -11,13 +11,13 @@ pub(in crate::eval) fn compute_phase(board: &Board) -> i32 {
 pub(in crate::eval) fn piece_value(pt: PieceType) -> (i32, i32) {
     let p = crate::eval::params::get_params();
     match pt {
-        PieceType::Pawn   => (p.PAWN_MG,   p.PAWN_EG),
+        PieceType::Pawn => (p.PAWN_MG, p.PAWN_EG),
         PieceType::Knight => (p.KNIGHT_MG, p.KNIGHT_EG),
         PieceType::Bishop => (p.BISHOP_MG, p.BISHOP_EG),
-        PieceType::Rook   => (p.ROOK_MG,   p.ROOK_EG),
-        PieceType::Queen  => (p.QUEEN_MG,  p.QUEEN_EG),
-        PieceType::King   => (0, 0),
-        PieceType::None   => (0, 0),
+        PieceType::Rook => (p.ROOK_MG, p.ROOK_EG),
+        PieceType::Queen => (p.QUEEN_MG, p.QUEEN_EG),
+        PieceType::King => (0, 0),
+        PieceType::None => (0, 0),
     }
 }
 

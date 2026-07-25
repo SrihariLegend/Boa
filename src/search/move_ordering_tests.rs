@@ -177,7 +177,7 @@ pub(in crate::search) fn history_delta_obsidian_formula() {
     assert_eq!(history_delta(2, true), 540); // 175 * 3 + 15
     assert_eq!(history_delta(5, false), 890); // 175 * 5 + 15
     assert_eq!(history_delta(5, true), 1065); // 175 * 6 + 15
-                                                      // Cap at 1409
+                                              // Cap at 1409
     assert_eq!(history_delta(8, true), 1409); // 175*9+15 = 1590, capped
     assert_eq!(history_delta(10, true), 1409); // well above cap
 }

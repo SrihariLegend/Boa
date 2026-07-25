@@ -87,7 +87,7 @@ pub(in crate::search) fn compute_lmr_reduction_details(
             is_counter: input.is_counter,
             tt_move_agreement: input.tt_move_agreement,
             gives_check: input.gives_check,
-            moving_piece: input.moving_piece as u8,
+            moving_piece: input.moving_piece,
             is_cut_node: input.is_cut_node,
         }
     );

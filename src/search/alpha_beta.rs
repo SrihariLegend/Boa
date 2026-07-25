@@ -284,7 +284,11 @@ pub(in crate::search) fn alpha_beta(
         false
     };
     if ply < MAX_PLY {
-        ctx.stack[ply].static_eval = if !in_check { Some(raw_static_eval) } else { None };
+        ctx.stack[ply].static_eval = if !in_check {
+            Some(raw_static_eval)
+        } else {
+            None
+        };
     }
     let mut depth = depth;
     // Threat extension (6.3)
@@ -685,7 +689,7 @@ pub(in crate::search) fn alpha_beta(
         }
 
         let new_depth = if reduction > 0 {
-            (depth - 1 + extension - reduction).max(0)
+            (depth - 1 + extension - reduction).max(1)
         } else {
             depth - 1 + extension
         };
@@ -930,7 +934,15 @@ pub(in crate::search) fn alpha_beta(
     // Update correction history using the search result vs raw eval.
     if !in_check {
         let raw_eval_for_correction = ctx.stack[ply].static_eval.unwrap_or(static_eval);
-        update_correction(ctx, board, depth, best_score, raw_eval_for_correction, ply, bound);
+        update_correction(
+            ctx,
+            board,
+            depth,
+            best_score,
+            raw_eval_for_correction,
+            ply,
+            bound,
+        );
         ctx.stats.corr_update_count += 1;
     }
 
