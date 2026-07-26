@@ -25,10 +25,13 @@ pub struct EvalBreakdown {
     pub mobility_cp: i32,
     pub mobility_white: u32,
     pub mobility_black: u32,
-    pub pawn_structure_mg: i32,
+    pub pk_network_mg: i32,
+    pub pk_network_eg: i32,
+    pub pk_network_cp: i32,
+    pub pawn_structure_mg: i32,   // deprecated, always 0
     pub pawn_structure_eg: i32,
     pub pawn_structure_cp: i32,
-    pub king_safety_mg: i32,
+    pub king_safety_mg: i32,      // deprecated, always 0
     pub king_safety_eg: i32,
     pub king_safety_cp: i32,
     pub white_score: i32,
@@ -61,25 +64,10 @@ pub fn evaluate_breakdown(board: &Board, ctx: &EvalContext) -> EvalBreakdown {
     mg_score += mob_mg;
     eg_score += mob_eg;
 
-    let (pawn_mg, pawn_eg) = {
-        let probe_result = ctx.pawn_cache.borrow().probe(board.pawn_hash);
-        if let Some(cached) = probe_result {
-            cached
-        } else {
-            let result = pawn_structure(board);
-            ctx.pawn_cache.borrow_mut().store(board.pawn_hash, result.0, result.1);
-            result
-        }
-    };
-    let (pawn_mg, pawn_eg) =
-        scale_score_pair((pawn_mg, pawn_eg), ctx.options.eval.pawn_structure_scale);
-    mg_score += pawn_mg;
-    eg_score += pawn_eg;
-
-    let (ks_mg, ks_eg) = king_safety(board, ctx);
-    let (ks_mg, ks_eg) = scale_score_pair((ks_mg, ks_eg), ctx.options.eval.king_safety_scale);
-    mg_score += ks_mg;
-    eg_score += ks_eg;
+    // PK network (replaces pawn_structure + king_safety)
+    let (pk_mg, pk_eg) = pk_network::pk_evaluate(board, &ctx.pawn_cache);
+    mg_score += pk_mg;
+    eg_score += pk_eg;
 
     let score = blend_phase(mg_score, eg_score, phase);
 
@@ -98,12 +86,15 @@ pub fn evaluate_breakdown(board: &Board, ctx: &EvalContext) -> EvalBreakdown {
         mobility_cp: blend_phase(mob_mg, mob_eg, phase),
         mobility_white,
         mobility_black,
-        pawn_structure_mg: pawn_mg,
-        pawn_structure_eg: pawn_eg,
-        pawn_structure_cp: blend_phase(pawn_mg, pawn_eg, phase),
-        king_safety_mg: ks_mg,
-        king_safety_eg: ks_eg,
-        king_safety_cp: blend_phase(ks_mg, ks_eg, phase),
+        pk_network_mg: pk_mg,
+        pk_network_eg: pk_eg,
+        pk_network_cp: blend_phase(pk_mg, pk_eg, phase),
+        pawn_structure_mg: 0,
+        pawn_structure_eg: 0,
+        pawn_structure_cp: 0,
+        king_safety_mg: 0,
+        king_safety_eg: 0,
+        king_safety_cp: 0,
         white_score: score,
         side_to_move_score: score * side_sign + tempo,
     };
@@ -124,12 +115,15 @@ pub fn evaluate_breakdown(board: &Board, ctx: &EvalContext) -> EvalBreakdown {
             mobility_cp: result.mobility_cp,
             mobility_white: mobility_white,
             mobility_black: mobility_black,
-            pawn_structure_mg: pawn_mg,
-            pawn_structure_eg: pawn_eg,
-            pawn_structure_cp: result.pawn_structure_cp,
-            king_safety_mg: ks_mg,
-            king_safety_eg: ks_eg,
-            king_safety_cp: result.king_safety_cp,
+            pk_network_mg: pk_mg,
+            pk_network_eg: pk_eg,
+            pk_network_cp: result.pk_network_cp,
+            pawn_structure_mg: 0,
+            pawn_structure_eg: 0,
+            pawn_structure_cp: 0,
+            king_safety_mg: 0,
+            king_safety_eg: 0,
+            king_safety_cp: 0,
             white_score: score,
             side_to_move_score: result.side_to_move_score,
         }

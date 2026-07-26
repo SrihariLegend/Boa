@@ -23,6 +23,7 @@ mod material;
 mod mobility;
 mod mobility_tables;
 mod pawns;
+pub mod pk_network;
 mod pst;
 #[cfg(test)]
 mod tests;
@@ -38,4 +39,5 @@ pub(in crate::eval) use pst::*;
 
 pub(crate) use mobility::side_mobility;
 pub(crate) use pawns::PawnEvalCache;
+pub(crate) use pk_network::pk_evaluate;
 pub use types::{evaluate, evaluate_breakdown, EvalContext};

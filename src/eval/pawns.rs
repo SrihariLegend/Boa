@@ -237,7 +237,7 @@ pub(in crate::eval) fn pawn_structure(board: &Board) -> (i32, i32) {
 // Pawn evaluation cache
 // ============================================================
 
-const PAWN_CACHE_SIZE: usize = 1024;
+const PAWN_CACHE_SIZE: usize = 4096;
 
 /// Direct-mapped cache for `pawn_structure()` results, keyed by `board.pawn_hash`.
 /// Pawn structures change rarely during search so hit rates are very high (~95%+).
