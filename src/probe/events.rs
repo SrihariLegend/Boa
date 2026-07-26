@@ -121,6 +121,12 @@ pub struct EvalEvent {
     pub mobility_white: u32,
     #[cfg_attr(feature = "probes", serde(rename = "mb"))]
     pub mobility_black: u32,
+    #[cfg_attr(feature = "probes", serde(rename = "pk_mg"))]
+    pub pk_network_mg: i32,
+    #[cfg_attr(feature = "probes", serde(rename = "pk_eg"))]
+    pub pk_network_eg: i32,
+    #[cfg_attr(feature = "probes", serde(rename = "pk_cp"))]
+    pub pk_network_cp: i32,
     #[cfg_attr(feature = "probes", serde(rename = "pa_mg"))]
     pub pawn_structure_mg: i32,
     #[cfg_attr(feature = "probes", serde(rename = "pa_eg"))]
@@ -149,6 +155,19 @@ pub struct EvalEvent {
     pub white_score: i32,
     #[cfg_attr(feature = "probes", serde(rename = "ss"))]
     pub side_to_move_score: i32,
+}
+
+// ============================================================
+// PK Network — typ:"pk" — per-eval PK network details
+// ============================================================
+#[cfg_attr(feature = "probes", derive(Serialize))]
+pub struct PkNetworkEvent {
+    #[cfg_attr(feature = "probes", serde(rename = "mg"))]
+    pub pk_mg: i32,
+    #[cfg_attr(feature = "probes", serde(rename = "eg"))]
+    pub pk_eg: i32,
+    #[cfg_attr(feature = "probes", serde(rename = "ch"))]
+    pub cache_hit: bool,
 }
 
 // ============================================================
@@ -782,6 +801,8 @@ pub enum ProbeEvent {
     ThreatExtension(ThreatExtensionEvent),
     #[cfg_attr(feature = "probes", serde(rename = "re"))]
     RecaptureExtension(RecaptureExtensionEvent),
+    #[cfg_attr(feature = "probes", serde(rename = "pk"))]
+    PkNetwork(PkNetworkEvent),
     #[cfg_attr(feature = "probes", serde(rename = "xx"))]
     Finish,
 }
