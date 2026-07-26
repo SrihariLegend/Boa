@@ -165,138 +165,14 @@ pub(in crate::eval) fn is_backward_pawn(
 }
 
 pub(in crate::eval) fn pawn_structure(board: &Board) -> (i32, i32) {
-    let p = crate::eval::params::get_params();
-    let mut mg = 0i32;
-    let mut eg = 0i32;
-
-    for &color in &[Color::White, Color::Black] {
-        let sign = if color == Color::White { 1 } else { -1 };
-        let ci = color as usize;
-        let ti = color.flip() as usize;
-        let our_pawns = board.pieces[ci][PieceType::Pawn as usize];
-        let their_pawns = board.pieces[ti][PieceType::Pawn as usize];
-
-        let their_pawn_attacks_bb = if color == Color::White {
-            pawn_attacks_black(their_pawns)
-        } else {
-            pawn_attacks_white(their_pawns)
-        };
-
-        let mut pawns = our_pawns;
-        while pawns != 0 {
-            let sq = bb_pop_lsb(&mut pawns);
-            let file = sq_file(sq);
-            let rank = sq_rank(sq);
-            let file_bb = BB_FILES[file as usize];
-            let left_file = if file > 0 {
-                BB_FILES[(file - 1) as usize]
-            } else {
-                0
-            };
-            let right_file = if file < 7 {
-                BB_FILES[(file + 1) as usize]
-            } else {
-                0
-            };
-            let adj_files = left_file | right_file;
-
-            if (our_pawns & file_bb).count_ones() > 1 {
-                mg += sign * p.DOUBLED_PAWN_MG;
-                eg += sign * p.DOUBLED_PAWN_EG;
-            }
-
-            if our_pawns & adj_files == 0 {
-                mg += sign * p.ISOLATED_PAWN_MG;
-                eg += sign * p.ISOLATED_PAWN_EG;
-            }
-
-            let ahead_mask = ranks_ahead(color, rank, file_bb | adj_files);
-            let promo_dist = if color == Color::White {
-                7 - rank
-            } else {
-                rank
-            };
-            if their_pawns & ahead_mask == 0 && our_pawns & ranks_ahead(color, rank, file_bb) == 0 {
-                let passed = PassedPawnContext {
-                    sq,
-                    rank,
-                    file,
-                    file_bb,
-                    adj_files,
-                    our_pawns,
-                    their_pawns,
-                    promo_dist,
-                };
-                let (pmg, peg) = passed_pawn_bonuses(board, color, passed);
-                mg += pmg;
-                eg += peg;
-
-                // Unstoppable passer
-                if promo_dist <= 5 && board.non_pawn_material(color.flip()) == 0 {
-                    let promo_sq = if color == Color::White {
-                        (file as Square) + 56
-                    } else {
-                        file as Square
-                    };
-                    let their_king = board.king_sq[ti];
-                    if their_king != NO_SQUARE {
-                        let king_dist = chebyshev_distance(their_king, promo_sq) as u8;
-                        let advance_dist = promo_dist + if board.side == color { 0 } else { 1 };
-                        if advance_dist < king_dist {
-                            mg += sign * p.UNSTOPPABLE_PASSER_BONUS_MG;
-                            eg += sign * p.UNSTOPPABLE_PASSER_BONUS_EG;
-                        }
-                    }
-                }
-            } else {
-                // Candidate passer
-                let own_file_ahead = ranks_ahead(color, rank, file_bb);
-                if their_pawns & own_file_ahead == 0 && our_pawns & own_file_ahead == 0 {
-                    let mut is_candidate = true;
-                    if left_file != 0
-                        && (their_pawns & ranks_ahead(color, rank, left_file)).count_ones()
-                            > (our_pawns & ranks_ahead(color, rank, left_file)).count_ones()
-                    {
-                        is_candidate = false;
-                    }
-                    if right_file != 0
-                        && is_candidate
-                        && (their_pawns & ranks_ahead(color, rank, right_file)).count_ones()
-                            > (our_pawns & ranks_ahead(color, rank, right_file)).count_ones()
-                    {
-                        is_candidate = false;
-                    }
-                    if is_candidate && promo_dist > 0 {
-                        let idx = (7 - promo_dist).min(7) as usize;
-                        mg += sign * p.CANDIDATE_PASSER_BONUS_MG[idx];
-                        eg += sign * p.CANDIDATE_PASSER_BONUS_EG[idx];
-                    }
-                }
-            }
-
-            if is_backward_pawn(color, sq, rank, adj_files, our_pawns, their_pawn_attacks_bb) {
-                mg += sign * p.BACKWARD_PAWN_MG;
-                eg += sign * p.BACKWARD_PAWN_EG;
-            }
-        }
-
-        let protected = if color == Color::White {
-            pawn_attacks_white(our_pawns) & our_pawns
-        } else {
-            pawn_attacks_black(our_pawns) & our_pawns
-        };
-        mg += sign * protected.count_ones() as i32 * p.PAWN_CHAIN_MG;
-        eg += sign * protected.count_ones() as i32 * p.PAWN_CHAIN_EG;
-
-        let phalanx = (our_pawns & !BB_FILE_H) & (our_pawns >> 1);
-        mg += sign * phalanx.count_ones() as i32 * p.PAWN_PHALANX_MG;
-        eg += sign * phalanx.count_ones() as i32 * p.PAWN_PHALANX_EG;
-    }
-    (mg, eg)
+    // Replaced by PK network — see pk_network::pk_evaluate().
+    // Stubbed to (0, 0) to keep tuner/diagnostics compiling.
+    let _ = board;
+    (0, 0)
 }
 
 // PawnEvalCache
-const PAWN_CACHE_SIZE: usize = 1024;
+const PAWN_CACHE_SIZE: usize = 4096;
 pub struct PawnEvalCache {
     entries: Box<[(u64, (i32, i32)); PAWN_CACHE_SIZE]>,
 }
